@@ -1,0 +1,18 @@
+{
+  "name": "alwaleed-portal-v5",
+  "main": "_worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS"
+  },
+  "kv_namespaces": [
+    {
+      "binding": "SITE_KV",
+      "id": "190c386fcbce430ba8bb07660e853309"
+    }
+  ],
+  "vars": {
+    "ADMIN_PASSWORD": "azoz7142014A"
+  }
+}
