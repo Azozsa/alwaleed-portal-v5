@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title id="pageTitle">تفاصيل المقال - مؤسسة الوليد للإنسانية</title>
+  <meta name="keywords" id="metaKeywords" content="مؤسسة الوليد بن طلال الإنسانية, مساعدة الوليد بن طلال للمحتاجين, Alwaleed Philanthropies" />
+  <meta name="description" id="metaDescription" content="تفاصيل المبادرات والمساعدات الإنسانية" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" id="canonicalLink" href="" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="/css/style.css" rel="stylesheet" />
+</head>
+<body class="rtl">
+
+<header class="site-header">
+  <div class="header-container">
+    <div class="logo-area">
+      <a href="/" title="الرئيسية">
+        <img alt="مؤسسة الوليد للإنسانية" class="site-logo-img" src="https://blogger.googleusercontent.com/img/a/AVvXsEh-czdGN7vs1DqcaZOtnwGRGAiuiaDb0HW0e5jqI10nne64N7X_WaNfVF1JJn4xFxJMVMengYrMcNCc64-Pq6XUD-wGlyY1tflZNbVXe4MkLPOjpmenk-3fijrTJo12qb-KlodfLK0WncJArCOJJIxFuChwVwwg-hq9e-e1mAhK1ftWsRkSJ9wE3EfeTUI=s174" />
+      </a>
+    </div>
+    <nav class="site-nav">
+      <ul class="nav-links">
+        <li><a href="/">الرئيسية</a></li>
+        <li><a href="/#our-campaigns">الحملات</a></li>
+        <li><a href="/#apply">تقديم طلب</a></li>
+        <li><a href="/#articles">المستجدات</a></li>
+        <li><a href="/#faq">الأسئلة الشائعة</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main style="padding: 16px;">
+  <article class="single-post-wrapper" id="postContainer" itemscope itemtype="https://schema.org/BlogPosting">
+    <p style="text-align:center;color:#4a5d54;">جاري تحميل المقال...</p>
+  </article>
+</main>
+
+<footer class="site-footer" style="margin-top:40px;">
+  <p>جميع الحقوق محفوظة © <span id="year"></span> | مؤسسة الوليد للإنسانية</p>
+</footer>
+
+<script>
+document.getElementById('year').textContent = new Date().getFullYear();
+
+function escapeHtml(value) {
+  var div = document.createElement('div');
+  div.textContent = value == null ? '' : String(value);
+  return div.innerHTML;
+}
+
+(async function () {
+  var params = new URLSearchParams(window.location.search);
+  var slug = params.get('slug') || '';
+  var lang = params.get('lang') || localStorage.getItem('portalLang') || 'ar';
+  var isEn = lang === 'en';
+  if (isEn) {
+    document.body.classList.remove('rtl');
+    document.body.classList.add('ltr');
+    document.documentElement.dir = 'ltr';
+    document.documentElement.lang = 'en';
+  }
+
+  var currentPath = window.location.pathname;
+  var apiUrl = '/api/posts?' + (slug ? 'slug=' + encodeURIComponent(slug) : 'path=' + encodeURIComponent(currentPath));
+  var container = document.getElementById('postContainer');
+
+  try {
+    var res = await fetch(apiUrl);
+    var data = await res.json();
+    var post = data.post;
+    var related = data.related || [];
+
+    if (!post) {
+      container.innerHTML = '<div style="text-align:center;padding:40px 10px;"><h2>' + (isEn ? 'Article Not Found' : 'عذراً، المقال غير موجود') + '</h2><a href="/" class="btn-apply">' + (isEn ? 'Back to Home' : 'العودة للرئيسية') + '</a></div>';
+      return;
+    }
+
+    var title = isEn ? (post.titleEn || post.title) : post.title;
+    var excerpt = isEn ? (post.excerptEn || post.excerpt) : post.excerpt;
+    var content = isEn ? (post.contentEn || post.content) : post.content;
+    var kws = isEn && Array.isArray(post.keywordsEn) && post.keywordsEn.length ? post.keywordsEn : (post.keywords || []);
+
+    document.title = title + (isEn ? ' - Alwaleed Philanthropies' : ' - مؤسسة الوليد للإنسانية');
+    document.getElementById('pageTitle').textContent = document.title;
+    document.getElementById('metaDescription').setAttribute('content', excerpt || title);
+    if (kws.length) {
+      document.getElementById('metaKeywords').setAttribute('content', kws.join(', '));
+    }
+    document.getElementById('canonicalLink').setAttribute('href', window.location.origin + (post.bloggerPath || ('/post.html?slug=' + post.slug)));
+
+    var ld = {
+      "@context": "https://schema.org",
+      "@type": "Article",
+      "headline": title,
+      "description": excerpt,
+      "image": post.image ? [post.image] : [],
+      "datePublished": post.createdAt,
+      "keywords": kws.join(", ")
+    };
+    var ldScript = document.createElement('script');
+    ldScript.type = 'application/ld+json';
+    ldScript.textContent = JSON.stringify(ld);
+    document.head.appendChild(ldScript);
+
+    var kwHtml = kws.map(function (k) {
+      return '<a class="kw-badge" href="/?keyword=' + encodeURIComponent(k) + (isEn ? '&lang=en' : '') + '">#' + escapeHtml(k) + '</a>';
+    }).join('');
+
+    var relatedHtml = '';
+    if (related.length) {
+      relatedHtml = '<div class="related-posts-section"><h3 class="related-main-title">' + (isEn ? 'Related Articles' : 'شاهد أيضاً') + '</h3><div class="related-grid">' +
+        related.map(function (r) {
+          var rUrl = r.bloggerPath || ('/post.html?slug=' + encodeURIComponent(r.slug));
+          var rTitle = isEn ? (r.titleEn || r.title) : r.title;
+          return '<a class="related-card" href="' + escapeHtml(rUrl) + (isEn ? '?lang=en' : '') + '">' +
+            '<div class="related-img-holder"><img src="' + escapeHtml(r.image || '') + '" alt="' + escapeHtml(rTitle) + '" loading="lazy"/></div>' +
+            '<div class="related-title">' + escapeHtml(rTitle) + '</div>' +
+          '</a>';
+        }).join('') +
+      '</div></div>';
+    }
+
+    container.innerHTML =
+      '<h1 class="single-post-title" itemprop="headline">' + escapeHtml(title) + '</h1>' +
+      '<div class="post-meta"><span>' + (isEn ? 'Published: ' : 'تاريخ النشر: ') + escapeHtml(post.createdAt || '') + '</span></div>' +
+      (post.image ? '<img class="single-post-featured" src="' + escapeHtml(post.image) + '" alt="' + escapeHtml(title) + '" />' : '') +
+      '<div class="single-post-body" itemprop="articleBody">' + content + '</div>' +
+      '<div style="margin-top:25px;padding-top:15px;border-top:1px solid #dce8e1;"><strong style="display:block;margin-bottom:8px;font-size:14px;">' + (isEn ? 'Keywords:' : 'الكلمات المفتاحية المرتبطة:') + '</strong><div class="article-keywords">' + kwHtml + '</div></div>' +
+      '<div style="margin-top:25px;text-align:center;"><a href="/#apply" class="btn-apply">' + (isEn ? 'Apply For Assistance Now' : 'تقديم طلب مساعدة الآن') + '</a></div>' +
+      relatedHtml;
+  } catch (e) {
+    container.innerHTML = '<p style="text-align:center;color:#dc2626;">Error loading article.</p>';
+  }
+})();
+</script>
+</body>
+</html>
