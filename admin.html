@@ -153,7 +153,7 @@
       <h2>3. نقل منشورات بلوجر دفعة واحدة (XML)</h2>
       <p style="font-size:13px;color:#4a5d54;margin-bottom:12px;">ارفع ملف النسخة الاحتياطية المستخرج من بلوجر (<strong>Settings → Back up content</strong>) وسيتم استيراد جميع المقالات المنشورة مع الحفاظ على روابطها القديمة وتجنب التكرار.</p>
       <div class="form-group">
-        <input accept=".xml,text/xml" id="bloggerXmlFile" type="file" />
+       <input accept=".xml,.atom,text/xml,application/atom+xml" id="bloggerXmlFile" type="file" />
       </div>
       <button class="btn" id="importXmlBtn" style="background:#0284c7;" type="button">استيراد ونشر جميع منشورات بلوجر الآن</button>
       <p id="xmlImportMsg" style="margin-top:10px;font-weight:700;color:#007a4d;"></p>
@@ -338,40 +338,71 @@ document.getElementById('importXmlBtn').addEventListener('click', async function
     var xmlText = await fileInput.files[0].text();
     var parser = new DOMParser();
     var doc = parser.parseFromString(xmlText, 'text/xml');
-    var entries = Array.from(doc.getElementsByTagName('entry'));
+   var entries = Array.from(doc.getElementsByTagName('entry'));
     var extractedPosts = [];
 
     for (var i = 0; i < entries.length; i++) {
       var entry = entries[i];
 
-      // 1. التأكد أن العنصر هو مقال (post) وليس إعدادات أو تعليق أو قالب
       var categories = Array.from(entry.getElementsByTagName('category'));
-      var isPost = categories.some(function (c) {
-        return (c.getAttribute('term') || '').indexOf('#post') !== -1;
+      var termStrings = categories.map(function (c) { return (c.getAttribute('term') || '').toLowerCase(); });
+      var isNonPost = termStrings.some(function (t) {
+        return t.indexOf('#settings') !== -1 || t.indexOf('#template') !== -1 || t.indexOf('#comment') !== -1;
       });
-      if (!isPost) continue;
+      if (isNonPost) continue;
 
-      // 2. استبعاد المسودات غير المنشورة (app:draft = yes)
       var draftEl = entry.getElementsByTagName('app:draft')[0] || entry.getElementsByTagName('draft')[0];
+      var statusEl = entry.getElementsByTagName('blogger:status')[0];
       if (draftEl && draftEl.textContent.trim().toLowerCase() === 'yes') continue;
+      if (statusEl && statusEl.textContent.trim().toUpperCase() === 'DRAFT') continue;
 
       var titleEl = entry.getElementsByTagName('title')[0];
-      var contentEl = entry.getElementsByTagName('content')[0];
-      var pubEl = entry.getElementsByTagName('published')[0];
+      var contentEl = entry.getElementsByTagName('content')[0] || entry.getElementsByTagName('summary')[0];
+      var pubEl = entry.getElementsByTagName('published')[0] || entry.getElementsByTagName('updated')[0];
+      var filenameEl = entry.getElementsByTagName('blogger:filename')[0];
       var links = Array.from(entry.getElementsByTagName('link'));
       var altLink = links.find(function (l) { return l.getAttribute('rel') === 'alternate'; });
 
       var title = titleEl ? titleEl.textContent.trim() : '';
       var content = contentEl ? contentEl.textContent.trim() : '';
-      if (!title || !content) continue;
+      if (!title && !content) continue;
+      if (!title) title = 'مقال مستورد من بلوجر';
 
-      // 3. استخراج مسار بلوجر القديم (مثل /2026/01/post-title.html)
       var bloggerPath = '';
-      if (altLink && altLink.getAttribute('href')) {
+      if (filenameEl && filenameEl.textContent.trim()) {
+        bloggerPath = filenameEl.textContent.trim();
+        if (!bloggerPath.startsWith('/')) bloggerPath = '/' + bloggerPath;
+      } else if (altLink && altLink.getAttribute('href')) {
         try {
-          bloggerPath = decodeURIComponent(new URL(altLink.getAttribute('href')).pathname);
+          var parsedHref = new URL(altLink.getAttribute('href'), window.location.origin);
+          if (parsedHref.pathname && parsedHref.pathname !== '/') {
+            bloggerPath = decodeURIComponent(parsedHref.pathname);
+          }
         } catch (e) {}
       }
+
+      var tempDiv = document.createElement('div');
+      tempDiv.innerHTML = content;
+      tempDiv.querySelectorAll('response-element, link-block').forEach(function (el) { el.remove(); });
+      var firstImg = tempDiv.querySelector('img');
+      var imgSrc = firstImg ? (firstImg.getAttribute('src') || '') : '';
+      var plainText = (tempDiv.textContent || '').replace(/\s+/g, ' ').trim();
+      var excerpt = plainText.slice(0, 175) + (plainText.length > 175 ? '...' : '');
+
+      var tags = categories
+        .map(function (c) { return c.getAttribute('term') || ''; })
+        .filter(function (t) { return t && t.indexOf('http') !== 0 && t.indexOf('#') !== 0; });
+
+      extractedPosts.push({
+        title: title,
+        bloggerPath: bloggerPath,
+        image: imgSrc,
+        keywords: tags.length ? tags : ['مؤسسة الوليد للإنسانية'],
+        excerpt: excerpt,
+        content: tempDiv.innerHTML || content,
+        createdAt: pubEl ? pubEl.textContent.slice(0, 10) : new Date().toISOString().slice(0, 10)
+      });
+    }
 
       // 4. استخراج أول صورة وملخص نصي نظيف
       var tempDiv = document.createElement('div');

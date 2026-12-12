@@ -1,9 +1,5 @@
 /**
- * Cloudflare Pages / Workers Full Backend (_worker.js) - UPDATED
- * 1. يحمي صفحة الإدارة (/admin.html) ومسارات (/api/admin/*) بكلمة مرور الإدارة من Cloudflare (ADMIN_PASSWORD)
- * 2. يحظر أرقام وروابط الواتساب كلياً على مستوى السيرفر لـ IP اليمن (YE)
- * 3. يدعم الاستيراد الدفعي السريع لنسخة بلوجر الاحتياطية XML بدون تكرار
- * 4. يولد خريطة موقع sitemap.xml ديناميكية بالعربية والإنجليزية ويدعم روابط بلوجر القديمة
+ * Cloudflare Pages / Workers Full Backend (_worker.js) - v5.1 FIXED
  */
 
 const DEFAULT_SETTINGS = {
@@ -66,7 +62,7 @@ function normalizePath(p) {
   try {
     p = decodeURIComponent(String(p));
   } catch {}
-  p = p.trim();
+  p = p.replace(/^https?:\/\/[^/]+/i, "").trim();
   if (!p.startsWith("/")) p = "/" + p;
   if (p.length > 1 && p.endsWith("/")) p = p.slice(0, -1);
   return p;
@@ -109,7 +105,7 @@ async function getPosts(env) {
   if (!raw) return [...DEFAULT_POSTS];
   try {
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [...DEFAULT_POSTS];
+    return Array.isArray(parsed) && parsed.length ? parsed : [...DEFAULT_POSTS];
   } catch {
     return [...DEFAULT_POSTS];
   }
@@ -126,7 +122,7 @@ function buildPostObject(body, fallbackIndex = 0) {
     .replace(/^-|-$/g, "");
 
   let bloggerPath = normalizePath(body.bloggerPath || "");
-  if (!bloggerPath) {
+  if (!bloggerPath || bloggerPath === "/" || bloggerPath === "/post") {
     bloggerPath = `/2026/05/${cleanSlug || id}.html`;
   }
 
@@ -215,22 +211,31 @@ export default {
       });
     }
 
-    // 3. API: جلب المنشورات (بالمعرف أو المسار أو الكلمة المفتاحية)
+    // 3. API: جلب المنشورات (بالمعرف أو المسار أو الكلمة المفتاحية + بديل أحدث مقال)
     if (pathname === "/api/posts" && request.method === "GET") {
       const posts = await getPosts(env);
-      const slug = url.searchParams.get("slug");
-      const pathParam = url.searchParams.get("path");
-      const kw = url.searchParams.get("keyword");
+      const slug = (url.searchParams.get("slug") || "").trim();
+      const pathParam = (url.searchParams.get("path") || "").trim();
+      const kw = (url.searchParams.get("keyword") || "").trim();
 
       if (slug || pathParam) {
         const normParam = normalizePath(pathParam);
         const found = posts.find(p =>
-          (slug && p.slug === slug) ||
-          (normParam && normalizePath(p.bloggerPath) === normParam)
+          (slug && (p.slug === slug || String(p.id) === slug)) ||
+          (normParam && (normalizePath(p.bloggerPath) === normParam || normalizePath(p.bloggerPath) === `${normParam}.html`))
         );
+        if (found) {
+          return jsonResponse({
+            post: found,
+            related: posts.filter(p => p.id !== found.id).slice(0, 4),
+            fallback: false
+          });
+        }
+        const latest = posts[0] || null;
         return jsonResponse({
-          post: found || null,
-          related: posts.filter(p => p.id !== (found && found.id)).slice(0, 4)
+          post: latest,
+          related: latest ? posts.filter(p => p.id !== latest.id).slice(0, 4) : [],
+          fallback: Boolean(latest)
         });
       }
 
@@ -310,7 +315,7 @@ export default {
       return jsonResponse({ ok: true, post: postObj, posts });
     }
 
-    // 7. API الإدارة: الاستيراد الدفعي لملف بلوجر XML دفعة واحدة بدون تكرار
+    // 7. API الإدارة: الاستيراد الدفعي لملف بلوجر XML / Atom بدون تكرار
     if (pathname === "/api/admin/import-bulk" && request.method === "POST") {
       if (!verifyAdminTokenOrHeader(request, env)) return jsonResponse({ error: "غير مصرح" }, 401);
       if (!env.SITE_KV) return jsonResponse({ error: "يرجى ربط مساحة تخزين Cloudflare KV باسم SITE_KV أولاً" }, 400);
@@ -321,18 +326,20 @@ export default {
 
       const existingPosts = await getPosts(env);
       const existingPaths = new Set(existingPosts.map(p => normalizePath(p.bloggerPath)));
+      const existingTitles = new Set(existingPosts.map(p => String(p.title || "").trim()));
       let addedCount = 0;
       let skippedCount = 0;
 
       for (let i = 0; i < incoming.length; i++) {
         const postObj = buildPostObject(incoming[i], i);
         const normPath = normalizePath(postObj.bloggerPath);
-        if (normPath && existingPaths.has(normPath)) {
+        if ((normPath && existingPaths.has(normPath)) || (postObj.title && existingTitles.has(postObj.title))) {
           skippedCount++;
           continue;
         }
         existingPosts.unshift(postObj);
         if (normPath) existingPaths.add(normPath);
+        if (postObj.title) existingTitles.add(postObj.title);
         addedCount++;
       }
 
@@ -357,15 +364,30 @@ export default {
       return jsonResponse({ ok: true, posts: filtered });
     }
 
-    // 9. دعم روابط بلوجر القديمة تلقائياً (مثل /2026/05/post-name.html)
-    if (
-      pathname.endsWith(".html") &&
-      pathname !== "/index.html" &&
-      pathname !== "/post.html" &&
-      pathname !== "/admin.html"
-    ) {
+    // 9. خدمة الأيقونات وضمان عدم ظهور 404
+    if (pathname === "/favicon.ico" || pathname === "/favicon.png") {
       const assetRes = await env.ASSETS.fetch(request);
-      if (assetRes.status === 404) {
+      if (assetRes.ok) return assetRes;
+      const fallbackAsset = await env.ASSETS.fetch(new Request(new URL("/favicon.png", url.origin).toString(), request));
+      if (fallbackAsset.ok) return fallbackAsset;
+      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#007a4d"/><circle cx="32" cy="32" r="20" fill="none" stroke="#ffffff" stroke-width="3"/><text x="32" y="39" text-anchor="middle" fill="#ffffff" font-size="22" font-family="sans-serif" font-weight="bold">W</text></svg>`;
+      return new Response(svgIcon, {
+        status: 200,
+        headers: { "Content-Type": "image/svg+xml; charset=utf-8", "Cache-Control": "public, max-age=86400" }
+      });
+    }
+
+    // 10. توجيه /post و /post/... وروابط بلوجر القديمة (.html) إلى post.html
+    if (
+      pathname === "/post" ||
+      pathname.startsWith("/post/") ||
+      (pathname.endsWith(".html") &&
+        pathname !== "/index.html" &&
+        pathname !== "/post.html" &&
+        pathname !== "/admin.html")
+    ) {
+      const assetRes = pathname.endsWith(".html") ? await env.ASSETS.fetch(request) : null;
+      if (!assetRes || assetRes.status === 404) {
         const postPageUrl = new URL("/post.html", url.origin);
         return env.ASSETS.fetch(new Request(postPageUrl.toString(), request));
       }
