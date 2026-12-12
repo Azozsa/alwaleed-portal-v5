@@ -134,7 +134,7 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
         return;
       }
 
-      grid.innerHTML = posts.map(function (post) {
+    grid.innerHTML = posts.slice(0, 10).map(function (post)  {
         var isEn = currentLang === 'en';
         var postTitle = isEn ? (post.titleEn || post.title) : post.title;
         var postExcerpt = isEn ? (post.excerptEn || post.excerpt) : post.excerpt;
