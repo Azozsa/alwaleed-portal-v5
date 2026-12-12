@@ -157,13 +157,7 @@ function buildPostObject(body, fallbackIndex = 0) {
   };
 }
 
-function formatPublicPostPath(rawPath, slug, id) {
-  const clean = normalizePath(rawPath).replace(/^\/post(?=\/|$)/i, "");
-  if (clean && clean !== "/") {
-    return "/post" + clean;
-  }
-  return "/post.html?slug=" + encodeURIComponent(slug || id || "1");
-}
+
 
 export default {
   async fetch(request, env) {
