@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>جميع المنشورات والمقالات - مؤسسة الوليد للإنسانية</title>
+  <meta name="description" content="تصفح جميع المقالات والمنشورات والمبادرات الإنسانية المنشورة في مؤسسة الوليد للإنسانية." />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="icon" type="image/png" sizes="512x512" href="/favicon.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+  <link rel="shortcut icon" href="/favicon.ico" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="/css/style.css" rel="stylesheet" />
+  <style>
+    .archive-hero {
+      max-width: 1200px;
+      margin: 24px auto 12px;
+      padding: 28px 22px;
+      background: linear-gradient(135deg, #005636 0%, #007a4d 100%);
+      color: #fff;
+      border-radius: 18px;
+      box-shadow: 0 12px 28px rgba(0, 86, 54, 0.14);
+    }
+    .archive-hero h1 { font-size: 28px; font-weight: 900; margin-bottom: 8px; color: #fff; }
+    .archive-hero p { color: #e6f4ee; font-size: 15px; margin-bottom: 18px; }
+    .archive-controls {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.12);
+      padding: 14px;
+      border-radius: 14px;
+    }
+    .archive-search-input {
+      flex: 1;
+      min-width: 220px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: none;
+      font-size: 14px;
+      color: #102119;
+      background: #fff;
+    }
+    .archive-count-pill {
+      background: rgba(255, 255, 255, 0.18);
+      padding: 8px 14px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .archive-path-tag {
+      display: inline-block;
+      margin-top: 8px;
+      font-size: 11px;
+      color: #4a5d54;
+      background: #f1f6f3;
+      padding: 3px 8px;
+      border-radius: 6px;
+      direction: ltr;
+      text-align: left;
+      word-break: break-all;
+    }
+    .archive-pagination {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 28px auto 12px;
+    }
+    .page-btn {
+      padding: 9px 15px;
+      border-radius: 10px;
+      border: 1px solid #cfdcd4;
+      background: #fff;
+      color: #102119;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .page-btn.active {
+      background: #007a4d;
+      color: #fff;
+      border-color: #007a4d;
+    }
+  </style>
+</head>
+<body class="rtl">
+
+<header class="site-header">
+  <div class="header-container">
+    <div class="logo-area">
+      <a href="/" title="الرئيسية">
+        <img alt="مؤسسة الوليد للإنسانية" class="site-logo-img" src="https://blogger.googleusercontent.com/img/a/AVvXsEh-czdGN7vs1DqcaZOtnwGRGAiuiaDb0HW0e5jqI10nne64N7X_WaNfVF1JJn4xFxJMVMengYrMcNCc64-Pq6XUD-wGlyY1tflZNbVXe4MkLPOjpmenk-3fijrTJo12qb-KlodfLK0WncJArCOJJIxFuChwVwwg-hq9e-e1mAhK1ftWsRkSJ9wE3EfeTUI=s174" />
+      </a>
+    </div>
+    <nav class="site-nav" id="siteNav">
+      <ul class="nav-links">
+        <li><a href="/">الرئيسية</a></li>
+        <li><a href="/#our-campaigns">الحملات</a></li>
+        <li><a href="/#apply">تقديم طلب</a></li>
+        <li><a href="/posts.html" style="color:#007a4d;font-weight:800;">جميع المنشورات</a></li>
+        <li><a href="/#faq">الأسئلة الشائعة</a></li>
+        <li><a href="/#contact">اتصل بنا</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<section class="archive-hero">
+  <h1>جميع المنشورات والمقالات</h1>
+  <p>تصفح كافة المقالات المنشورة حسب روابطها المخصصة والبحث بالكلمات المفتاحية أو العناوين.</p>
+  <div class="archive-controls">
+    <input class="archive-search-input" id="archiveSearchInput" placeholder="ابحث بعنوان المقال أو كلمة مفتاحية..." type="search" />
+    <span class="archive-count-pill" id="archiveCountBadge">جاري التحميل...</span>
+  </div>
+</section>
+
+<main class="blogger-main-content" style="padding-top:10px;">
+  <div id="activeKeywordBar" style="display:none;justify-content:space-between;align-items:center;background:#e8f5ef;border:1px solid #b8e0cd;padding:12px 18px;border-radius:12px;margin-bottom:20px;"></div>
+  <div class="posts-grid-wrapper" id="allPostsGrid">
+    <p style="text-align:center;color:#4a5d54;grid-column:1/-1;">جاري تحميل جميع المنشورات...</p>
+  </div>
+  <div class="archive-pagination" id="archivePagination"></div>
+</main>
+
+<footer class="site-footer" style="margin-top:40px;">
+  <p>جميع الحقوق محفوظة © <span id="year"></span> | مؤسسة الوليد للإنسانية</p>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  var params = new URLSearchParams(window.location.search);
+  var lang = params.get('lang') || localStorage.getItem('portalLang') || 'ar';
+  var isEn = lang === 'en';
+  var kwParam = (params.get('keyword') || '').trim();
+  var PAGE_SIZE = 12;
+  var allPosts = [];
+  var filteredPosts = [];
+  var currentPage = 1;
+
+  function escapeHtml(v) {
+    var d = document.createElement('div');
+    d.textContent = v == null ? '' : String(v);
+    return d.innerHTML;
+  }
+
+  function resolveCustomPostUrl(post) {
+    var raw = String(post.bloggerPath || '').trim().replace(/^https?:\/\/[^/]+/i, '');
+    if (raw) {
+      if (!raw.startsWith('/')) raw = '/' + raw;
+      return raw + (isEn ? (raw.indexOf('?') !== -1 ? '&lang=en' : '?lang=en') : '');
+    }
+    var slug = encodeURIComponent(post.slug || post.id || '1');
+    return '/post.html?slug=' + slug + (isEn ? '&lang=en' : '');
+  }
+
+  function applyFilter() {
+    var q = (document.getElementById('archiveSearchInput').value || '').trim().toLowerCase();
+    filteredPosts = allPosts.filter(function (p) {
+      var title = String((isEn ? (p.titleEn || p.title) : p.title) || '').toLowerCase();
+      var excerpt = String((isEn ? (p.excerptEn || p.excerpt) : p.excerpt) || '').toLowerCase();
+      var pathStr = String(p.bloggerPath || '').toLowerCase();
+      var kws = (isEn && Array.isArray(p.keywordsEn) && p.keywordsEn.length ? p.keywordsEn : (p.keywords || []))
+        .map(function (k) { return String(k).toLowerCase(); });
+
+      var matchKw = !kwParam || kws.some(function (k) { return k.indexOf(kwParam.toLowerCase()) !== -1; });
+      var matchSearch = !q || title.indexOf(q) !== -1 || excerpt.indexOf(q) !== -1 || pathStr.indexOf(q) !== -1 || kws.some(function (k) { return k.indexOf(q) !== -1; });
+      return matchKw && matchSearch;
+    });
+    currentPage = 1;
+    renderArchive();
+  }
+
+  function renderArchive() {
+    var grid = document.getElementById('allPostsGrid');
+    var badge = document.getElementById('archiveCountBadge');
+    var pag = document.getElementById('archivePagination');
+    badge.textContent = 'إجمالي المنشورات: ' + filteredPosts.length;
+
+    if (!filteredPosts.length) {
+      grid.innerHTML = '<p style="text-align:center;color:#6b7280;grid-column:1/-1;">لا توجد منشورات مطابقة للبحث حالياً.</p>';
+      pag.innerHTML = '';
+      return;
+    }
+
+    var totalPages = Math.ceil(filteredPosts.length / PAGE_SIZE);
+    var start = (currentPage - 1) * PAGE_SIZE;
+    var slice = filteredPosts.slice(start, start + PAGE_SIZE);
+    var fallbackImg = 'https://blogger.googleusercontent.com/img/a/AVvXsEjyEGvgT5cigfGWRod-XU48WUUD52gahYfUFljHkXFktKsO_Z5tmZVDLaBXaHzKtBHdtVksWW-tedjvnk6U8FRlNFRv-DmtlWN50e5ttSxNYibR-e1G68ix5ZJbjUM_zRZ7siPxdXw664tKVaJi55oJZUU_FH8h0QGdpm4akw9SuEODBWRrJLhFC97ruI6g';
+
+    grid.innerHTML = slice.map(function (post) {
+      var title = isEn ? (post.titleEn || post.title) : post.title;
+      var excerpt = isEn ? (post.excerptEn || post.excerpt) : post.excerpt;
+      var kws = isEn && Array.isArray(post.keywordsEn) && post.keywordsEn.length ? post.keywordsEn : (post.keywords || []);
+      var url = resolveCustomPostUrl(post);
+      var imgUrl = post.image || fallbackImg;
+      var kwHtml = kws.slice(0, 3).map(function (k) {
+        return '<a class="kw-badge" href="/posts.html?keyword=' + encodeURIComponent(k) + '">#' + escapeHtml(k) + '</a>';
+      }).join('');
+      var customPathBadge = post.bloggerPath
+        ? '<div class="archive-path-tag">' + escapeHtml(post.bloggerPath) + '</div>'
+        : '';
+
+      return (
+        '<article class="article-card" itemscope itemtype="https://schema.org/BlogPosting">' +
+          '<div class="article-thumbnail-wrapper">' +
+            '<a href="' + escapeHtml(url) + '">' +
+              '<img class="article-img" itemprop="image" alt="' + escapeHtml(title) + '" src="' + escapeHtml(imgUrl) + '" loading="lazy"/>' +
+            '</a>' +
+          '</div>' +
+          '<div class="article-details">' +
+            '<div>' +
+              '<span class="article-date"><time itemprop="datePublished">' + escapeHtml(post.createdAt || '') + '</time></span>' +
+              '<h3 class="article-title" itemprop="headline"><a href="' + escapeHtml(url) + '">' + escapeHtml(title) + '</a></h3>' +
+              '<p class="article-snippet" itemprop="description">' + escapeHtml(excerpt || '') + '</p>' +
+              customPathBadge +
+              '<div class="article-keywords">' + kwHtml + '</div>' +
+            '</div>' +
+            '<div style="margin-top:12px;">' +
+              '<a class="btn-readmore" href="' + escapeHtml(url) + '">' + (isEn ? 'Read Article →' : 'قراءة المقال ←') + '</a>' +
+            '</div>' +
+          '</div>' +
+        '</article>'
+      );
+    }).join('');
+
+    if (totalPages > 1) {
+      var btns = [];
+      for (var p = 1; p <= totalPages; p++) {
+        btns.push('<button class="page-btn ' + (p === currentPage ? 'active' : '') + '" data-page="' + p + '">' + p + '</button>');
+      }
+      pag.innerHTML = btns.join('');
+      pag.querySelectorAll('.page-btn').forEach(function (b) {
+        b.addEventListener('click', function () {
+          currentPage = Number(this.getAttribute('data-page'));
+          renderArchive();
+          window.scrollTo({ top: 180, behavior: 'smooth' });
+        });
+      });
+    } else {
+      pag.innerHTML = '';
+    }
+  }
+
+  var kwBar = document.getElementById('activeKeywordBar');
+  if (kwParam && kwBar) {
+    kwBar.style.display = 'flex';
+    kwBar.innerHTML =
+      '<span>تصفية حسب الكلمة المفتاحية: <strong>' + escapeHtml(kwParam) + '</strong></span>' +
+      '<a href="/posts.html" style="color:#007a4d;font-weight:800;text-decoration:underline;">عرض الكل</a>';
+  }
+
+  document.getElementById('archiveSearchInput').addEventListener('input', applyFilter);
+
+  fetch('/api/posts')
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      allPosts = data.posts || [];
+      applyFilter();
+    })
+    .catch(function () {
+      document.getElementById('allPostsGrid').innerHTML = '<p style="text-align:center;color:#ef4444;grid-column:1/-1;">تعذر تحميل المنشورات حالياً.</p>';
+    });
+})();
+</script>
+</body>
+</html>
