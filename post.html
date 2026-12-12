@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html dir="rtl" lang="ar">
 <head>
@@ -29,6 +30,7 @@
         <li><a href="/">الرئيسية</a></li>
         <li><a href="/#our-campaigns">الحملات</a></li>
         <li><a href="/#apply">تقديم طلب</a></li>
+        <li><a href="/posts.html">جميع المنشورات</a></li>
         <li><a href="/#articles">المستجدات</a></li>
         <li><a href="/#faq">الأسئلة الشائعة</a></li>
       </ul>
@@ -88,6 +90,11 @@ function formatPostLink(rawPath, fallbackSlug) {
   var currentPath = window.location.pathname;
   if (!pathParam && currentPath.startsWith('/post/') && currentPath.length > 6) {
     pathParam = '/' + decodeURIComponent(currentPath.slice(6)).replace(/^\/+/, '');
+    if (!slug) {
+      slug = pathParam.split('/').pop().replace(/\.html$/i, '');
+    }
+  } else if (!pathParam && currentPath.endsWith('.html') && !['/post.html', '/index.html', '/admin.html', '/posts.html'].includes(currentPath.toLowerCase())) {
+    pathParam = decodeURIComponent(currentPath);
     if (!slug) {
       slug = pathParam.split('/').pop().replace(/\.html$/i, '');
     }
