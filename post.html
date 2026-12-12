@@ -7,6 +7,7 @@
   <meta name="keywords" id="metaKeywords" content="مؤسسة الوليد بن طلال الإنسانية, مساعدة الوليد بن طلال للمحتاجين, Alwaleed Philanthropies" />
   <meta name="description" id="metaDescription" content="تفاصيل المبادرات والمساعدات الإنسانية" />
   <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="icon" type="image/png" sizes="512x512" href="/favicon.png" />
   <link rel="canonical" id="canonicalLink" href="" />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
   <link href="/css/style.css" rel="stylesheet" />
@@ -63,7 +64,7 @@ function escapeHtml(value) {
     document.documentElement.lang = 'en';
   }
 
-  var currentPath = window.location.pathname;
+  var currentPath = decodeURIComponent(window.location.pathname);
   var apiUrl = '/api/posts?' + (slug ? 'slug=' + encodeURIComponent(slug) : 'path=' + encodeURIComponent(currentPath));
   var container = document.getElementById('postContainer');
 
@@ -89,7 +90,7 @@ function escapeHtml(value) {
     if (kws.length) {
       document.getElementById('metaKeywords').setAttribute('content', kws.join(', '));
     }
-    document.getElementById('canonicalLink').setAttribute('href', window.location.origin + (post.bloggerPath || ('/post.html?slug=' + post.slug)));
+    document.getElementById('canonicalLink').setAttribute('href', window.location.origin + (post.bloggerPath || ('/post.html?slug=' + encodeURIComponent(post.slug))));
 
     var ld = {
       "@context": "https://schema.org",
@@ -113,9 +114,10 @@ function escapeHtml(value) {
     if (related.length) {
       relatedHtml = '<div class="related-posts-section"><h3 class="related-main-title">' + (isEn ? 'Related Articles' : 'شاهد أيضاً') + '</h3><div class="related-grid">' +
         related.map(function (r) {
-          var rUrl = r.bloggerPath || ('/post.html?slug=' + encodeURIComponent(r.slug));
+          var baseUrl = r.bloggerPath || ('/post.html?slug=' + encodeURIComponent(r.slug));
+          var rUrl = isEn ? (baseUrl + (baseUrl.indexOf('?') !== -1 ? '&lang=en' : '?lang=en')) : baseUrl;
           var rTitle = isEn ? (r.titleEn || r.title) : r.title;
-          return '<a class="related-card" href="' + escapeHtml(rUrl) + (isEn ? '?lang=en' : '') + '">' +
+          return '<a class="related-card" href="' + escapeHtml(rUrl) + '">' +
             '<div class="related-img-holder"><img src="' + escapeHtml(r.image || '') + '" alt="' + escapeHtml(rTitle) + '" loading="lazy"/></div>' +
             '<div class="related-title">' + escapeHtml(rTitle) + '</div>' +
           '</a>';

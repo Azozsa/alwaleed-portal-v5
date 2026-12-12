@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/png" sizes="512x512" href="/favicon.png" />
+  <link rel="apple-touch-icon" href="/favicon.png" />
   <title>لوحة إدارة الموقع والمنشورات</title>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>
@@ -19,6 +21,7 @@
     textarea { min-height: 120px; resize: vertical; }
     .btn { background: #007a4d; color: #fff; border: none; padding: 12px 22px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 15px; }
     .btn:hover { background: #005636; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-danger { background: #dc2626; padding: 7px 13px; font-size: 13px; }
     .btn-edit { background: #0284c7; padding: 7px 13px; font-size: 13px; }
     .post-row { display: flex; justify-content: space-between; align-items: center; gap: 15px; padding: 14px; border: 1px solid #dce8e1; border-radius: 12px; margin-bottom: 10px; flex-wrap: wrap; }
@@ -31,9 +34,9 @@
 <div class="container">
   <div class="card" id="loginCard" style="max-width:440px;margin:60px auto;text-align:center;">
     <h1>لوحة تحكم الموقع</h1>
-    <p style="color:#4a5d54;margin-bottom:20px;font-size:14px;">أدخل كلمة مرور الإدارة للتحكم بالمنشورات وأرقام الواتساب والكلمات المفتاحية (عربي / إنجليزي)</p>
+    <p style="color:#4a5d54;margin-bottom:20px;font-size:14px;">أدخل كلمة مرور الإدارة المضبوطة في إعدادات Cloudflare للتحكم بالمنشورات والإعدادات</p>
     <div class="form-group">
-      <input id="adminPassInput" placeholder="كلمة مرور الإدارة (الافتراضية: Admin@2026)" type="password" />
+      <input id="adminPassInput" placeholder="أدخل كلمة مرور الإدارة" type="password" />
     </div>
     <button class="btn" id="loginBtn" style="width:100%;">دخول اللوحة</button>
     <p id="loginMsg" style="color:#dc2626;margin-top:12px;font-size:14px;"></p>
@@ -148,8 +151,9 @@
     <!-- 3. استيراد منشورات بلوجر XML دفعة واحدة -->
     <div class="card">
       <h2>3. نقل منشورات بلوجر دفعة واحدة (XML)</h2>
+      <p style="font-size:13px;color:#4a5d54;margin-bottom:12px;">ارفع ملف النسخة الاحتياطية المستخرج من بلوجر (<strong>Settings → Back up content</strong>) وسيتم استيراد جميع المقالات المنشورة مع الحفاظ على روابطها القديمة وتجنب التكرار.</p>
       <div class="form-group">
-        <input accept=".xml" id="bloggerXmlFile" type="file" />
+        <input accept=".xml,text/xml" id="bloggerXmlFile" type="file" />
       </div>
       <button class="btn" id="importXmlBtn" style="background:#0284c7;" type="button">استيراد ونشر جميع منشورات بلوجر الآن</button>
       <p id="xmlImportMsg" style="margin-top:10px;font-weight:700;color:#007a4d;"></p>
@@ -157,7 +161,7 @@
 
     <!-- 4. قائمة المنشورات -->
     <div class="card">
-      <h2>4. المنشورات المنشورة حالياً</h2>
+      <h2>4. المنشورات المنشورة حالياً (<span id="postsCount">0</span>)</h2>
       <div id="postsList"></div>
     </div>
   </div>
@@ -173,8 +177,9 @@ function escapeHtml(v) {
   return d.innerHTML;
 }
 
-document.getElementById('loginBtn').addEventListener('click', async function () {
+async function doLogin() {
   adminPassword = document.getElementById('adminPassInput').value.trim();
+  if (!adminPassword) return;
   var res = await fetch('/api/admin/login', {
     method: 'POST',
     headers: { 'X-Admin-Password': adminPassword }
@@ -198,6 +203,11 @@ document.getElementById('loginBtn').addEventListener('click', async function () 
 
   fillSettings(data.settings);
   renderPostsList(data.posts || []);
+}
+
+document.getElementById('loginBtn').addEventListener('click', doLogin);
+document.getElementById('adminPassInput').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') doLogin();
 });
 
 function fillSettings(s) {
@@ -237,6 +247,7 @@ document.getElementById('saveSettingsBtn').addEventListener('click', async funct
 
 function renderPostsList(posts) {
   currentPosts = posts;
+  document.getElementById('postsCount').textContent = posts.length;
   var list = document.getElementById('postsList');
   if (!posts.length) {
     list.innerHTML = '<p style="color:#4a5d54;">لا توجد منشورات بعد.</p>';
@@ -309,52 +320,74 @@ document.getElementById('savePostBtn').addEventListener('click', async function 
   }
 });
 
+// سكربت استيراد ملف النسخة الاحتياطية لبلوجر XML دفعة واحدة
 document.getElementById('importXmlBtn').addEventListener('click', async function () {
+  var btn = this;
   var fileInput = document.getElementById('bloggerXmlFile');
   var msg = document.getElementById('xmlImportMsg');
-  if (!fileInput.files || !fileInput.files[0]) { alert('يرجى اختيار ملف XML الخاص ببلوجر أولاً'); return; }
+  if (!fileInput.files || !fileInput.files[0]) {
+    alert('يرجى اختيار ملف XML الخاص ببلوجر أولاً');
+    return;
+  }
+
+  btn.disabled = true;
   msg.style.color = '#0284c7';
-  msg.textContent = 'جاري تحليل ملف بلوجر واستيراد المنشورات...';
+  msg.textContent = 'جاري تحليل ملف بلوجر واستخراج المقالات...';
 
-  var xmlText = await fileInput.files[0].text();
-  var parser = new DOMParser();
-  var doc = parser.parseFromString(xmlText, 'text/xml');
-  var entries = Array.from(doc.getElementsByTagName('entry'));
-  var importedCount = 0;
+  try {
+    var xmlText = await fileInput.files[0].text();
+    var parser = new DOMParser();
+    var doc = parser.parseFromString(xmlText, 'text/xml');
+    var entries = Array.from(doc.getElementsByTagName('entry'));
+    var extractedPosts = [];
 
-  for (var i = 0; i < entries.length; i++) {
-    var entry = entries[i];
-    var categories = Array.from(entry.getElementsByTagName('category'));
-    var isPost = categories.some(function (c) { return (c.getAttribute('term') || '').indexOf('#post') !== -1; });
-    if (!isPost) continue;
+    for (var i = 0; i < entries.length; i++) {
+      var entry = entries[i];
 
-    var titleEl = entry.getElementsByTagName('title')[0];
-    var contentEl = entry.getElementsByTagName('content')[0];
-    var pubEl = entry.getElementsByTagName('published')[0];
-    var links = Array.from(entry.getElementsByTagName('link'));
-    var altLink = links.find(function (l) { return l.getAttribute('rel') === 'alternate'; });
+      // 1. التأكد أن العنصر هو مقال (post) وليس إعدادات أو تعليق أو قالب
+      var categories = Array.from(entry.getElementsByTagName('category'));
+      var isPost = categories.some(function (c) {
+        return (c.getAttribute('term') || '').indexOf('#post') !== -1;
+      });
+      if (!isPost) continue;
 
-    var title = titleEl ? titleEl.textContent.trim() : '';
-    var content = contentEl ? contentEl.textContent.trim() : '';
-    if (!title || !content) continue;
+      // 2. استبعاد المسودات غير المنشورة (app:draft = yes)
+      var draftEl = entry.getElementsByTagName('app:draft')[0] || entry.getElementsByTagName('draft')[0];
+      if (draftEl && draftEl.textContent.trim().toLowerCase() === 'yes') continue;
 
-    var bloggerPath = '';
-    if (altLink && altLink.getAttribute('href')) {
-      try { bloggerPath = new URL(altLink.getAttribute('href')).pathname; } catch (e) {}
-    }
+      var titleEl = entry.getElementsByTagName('title')[0];
+      var contentEl = entry.getElementsByTagName('content')[0];
+      var pubEl = entry.getElementsByTagName('published')[0];
+      var links = Array.from(entry.getElementsByTagName('link'));
+      var altLink = links.find(function (l) { return l.getAttribute('rel') === 'alternate'; });
 
-    var tempDiv = document.createElement('div');
-    tempDiv.innerHTML = content;
-    var firstImg = tempDiv.querySelector('img');
-    var imgSrc = firstImg ? firstImg.getAttribute('src') : '';
-    var plainText = (tempDiv.textContent || '').replace(/\s+/g, ' ').trim();
-    var excerpt = plainText.slice(0, 175) + (plainText.length > 175 ? '...' : '');
-    var tags = categories.filter(function (c) { return (c.getAttribute('scheme') || '').indexOf('atom/ns') !== -1; }).map(function (c) { return c.getAttribute('term'); }).filter(Boolean);
+      var title = titleEl ? titleEl.textContent.trim() : '';
+      var content = contentEl ? contentEl.textContent.trim() : '';
+      if (!title || !content) continue;
 
-    var res = await fetch('/api/admin/posts', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Admin-Password': adminPassword },
-      body: JSON.stringify({
+      // 3. استخراج مسار بلوجر القديم (مثل /2026/01/post-title.html)
+      var bloggerPath = '';
+      if (altLink && altLink.getAttribute('href')) {
+        try {
+          bloggerPath = decodeURIComponent(new URL(altLink.getAttribute('href')).pathname);
+        } catch (e) {}
+      }
+
+      // 4. استخراج أول صورة وملخص نصي نظيف
+      var tempDiv = document.createElement('div');
+      tempDiv.innerHTML = content;
+      var firstImg = tempDiv.querySelector('img');
+      var imgSrc = firstImg ? firstImg.getAttribute('src') : '';
+      var plainText = (tempDiv.textContent || '').replace(/\s+/g, ' ').trim();
+      var excerpt = plainText.slice(0, 175) + (plainText.length > 175 ? '...' : '');
+
+      // 5. استخراج التصنيفات (Labels) ككلمات مفتاحية
+      var tags = categories
+        .filter(function (c) { return (c.getAttribute('scheme') || '').indexOf('atom/ns') !== -1; })
+        .map(function (c) { return c.getAttribute('term'); })
+        .filter(Boolean);
+
+      extractedPosts.push({
         title: title,
         bloggerPath: bloggerPath,
         image: imgSrc,
@@ -362,17 +395,41 @@ document.getElementById('importXmlBtn').addEventListener('click', async function
         excerpt: excerpt,
         content: content,
         createdAt: pubEl ? pubEl.textContent.slice(0, 10) : new Date().toISOString().slice(0, 10)
-      })
-    });
-    if (res.ok) {
-      importedCount++;
-      var lastData = await res.json();
-      renderPostsList(lastData.posts || []);
+      });
     }
-  }
 
-  msg.style.color = '#007a4d';
-  msg.textContent = 'اكتمل الاستيراد بنجاح! تم نقل ونشر ' + importedCount + ' مقالاً.';
+    if (!extractedPosts.length) {
+      msg.style.color = '#dc2626';
+      msg.textContent = 'لم يتم العثور على مقالات منشورة صالحة داخل هذا الملف.';
+      btn.disabled = false;
+      return;
+    }
+
+    msg.textContent = 'تم استخراج ' + extractedPosts.length + ' مقالاً، جاري حفظها في Cloudflare KV...';
+
+    // 6. إرسال جميع المقالات دفعة واحدة للسيرفر
+    var res = await fetch('/api/admin/import-bulk', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Admin-Password': adminPassword },
+      body: JSON.stringify({ posts: extractedPosts })
+    });
+    var data = await res.json();
+
+    if (res.ok) {
+      renderPostsList(data.posts || []);
+      msg.style.color = '#007a4d';
+      msg.textContent = 'اكتمل الاستيراد بنجاح! تمت إضافة ' + data.addedCount + ' مقالاً جديداً' +
+        (data.skippedCount ? ' (وتم تخطي ' + data.skippedCount + ' مقالاً مكرراً).' : '.');
+    } else {
+      msg.style.color = '#dc2626';
+      msg.textContent = data.error || 'فشل حفظ المقالات المستوردة';
+    }
+  } catch (err) {
+    msg.style.color = '#dc2626';
+    msg.textContent = 'حدث خطأ أثناء قراءة ملف XML: ' + err.message;
+  } finally {
+    btn.disabled = false;
+  }
 });
 
 window.deletePost = async function (id) {

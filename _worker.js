@@ -1,9 +1,9 @@
 /**
- * Cloudflare Pages / Workers Full Backend (_worker.js) - FINAL
- * 1. يحمي صفحة الإدارة (/admin.html) ومسارات (/api/admin/*) بكلمة مرور الإدارة من Cloudflare Environment Variables (ADMIN_PASSWORD)
+ * Cloudflare Pages / Workers Full Backend (_worker.js) - UPDATED
+ * 1. يحمي صفحة الإدارة (/admin.html) ومسارات (/api/admin/*) بكلمة مرور الإدارة من Cloudflare (ADMIN_PASSWORD)
  * 2. يحظر أرقام وروابط الواتساب كلياً على مستوى السيرفر لـ IP اليمن (YE)
- * 3. يدير المنشورات، الكلمات المفتاحية العربية والإنجليزية، أرقام الواتساب، وإعدادات السيو عبر Cloudflare KV (SITE_KV)
- * 4. يولد خريطة موقع sitemap.xml ديناميكية ويدعم روابط بلوجر القديمة واللغة الإنجليزية
+ * 3. يدعم الاستيراد الدفعي السريع لنسخة بلوجر الاحتياطية XML بدون تكرار
+ * 4. يولد خريطة موقع sitemap.xml ديناميكية بالعربية والإنجليزية ويدعم روابط بلوجر القديمة
  */
 
 const DEFAULT_SETTINGS = {
@@ -50,14 +50,26 @@ const DEFAULT_POSTS = [
   }
 ];
 
-function jsonResponse(data, status = 200) {
+function jsonResponse(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store, no-cache, must-revalidate"
+      "Cache-Control": "no-store, no-cache, must-revalidate",
+      ...extraHeaders
     }
   });
+}
+
+function normalizePath(p) {
+  if (!p) return "";
+  try {
+    p = decodeURIComponent(String(p));
+  } catch {}
+  p = p.trim();
+  if (!p.startsWith("/")) p = "/" + p;
+  if (p.length > 1 && p.endsWith("/")) p = p.slice(0, -1);
+  return p;
 }
 
 function isYemenVisitor(request) {
@@ -72,21 +84,12 @@ function getExpectedAdminPassword(env) {
 
 function verifyAdminTokenOrHeader(request, env) {
   const expected = getExpectedAdminPassword(env);
+  if (!expected) return false;
   const authHeader = (request.headers.get("X-Admin-Password") || "").trim();
   const cookieHeader = request.headers.get("Cookie") || "";
   const match = cookieHeader.match(/(?:^|;\s*)admin_pass=([^;]+)/);
   const cookiePass = match ? decodeURIComponent(match[1]) : "";
   return authHeader === expected || cookiePass === expected;
-}
-
-function unauthorizedPage() {
-  return new Response(
-    `<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>الوصول مقيد - Cloudflare</title><style>body{font-family:system-ui,sans-serif;background:#0f172a;color:#f8fafc;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:20px;text-align:center}.box{max-width:460px;background:#1e293b;border:1px solid #334155;border-radius:16px;padding:30px}h1{color:#34d399;font-size:22px;margin-bottom:10px}p{color:#cbd5e1;font-size:14px;line-height:1.7}</style></head><body><div class="box"><h1>🔒 وصول محمي عبر Cloudflare</h1><p>هذه الصفحة محمية على مستوى السيرفر ولا يمكن الدخول إليها إلا بعد ضبط متغير البيئة <strong>ADMIN_PASSWORD</strong> في Cloudflare وتوثيق الجلسة.</p></div></body></html>`,
-    {
-      status: 401,
-      headers: { "Content-Type": "text/html; charset=utf-8" }
-    }
-  );
 }
 
 async function getSettings(env) {
@@ -112,29 +115,67 @@ async function getPosts(env) {
   }
 }
 
+function buildPostObject(body, fallbackIndex = 0) {
+  const id = body.id ? String(body.id) : `${Date.now()}-${fallbackIndex}`;
+  const cleanSlug = String(body.slug || body.titleEn || body.title || id)
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, "-")
+    .replace(/[^\u0600-\u06FFa-z0-9\-]/g, "")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+
+  let bloggerPath = normalizePath(body.bloggerPath || "");
+  if (!bloggerPath) {
+    bloggerPath = `/2026/05/${cleanSlug || id}.html`;
+  }
+
+  const keywords = Array.isArray(body.keywords)
+    ? body.keywords
+    : String(body.keywords || "").split(",").map(s => s.trim()).filter(Boolean);
+
+  const keywordsEn = Array.isArray(body.keywordsEn)
+    ? body.keywordsEn
+    : String(body.keywordsEn || "").split(",").map(s => s.trim()).filter(Boolean);
+
+  return {
+    id,
+    slug: cleanSlug || id,
+    bloggerPath,
+    title: String(body.title || "").trim(),
+    titleEn: String(body.titleEn || body.title || "").trim(),
+    excerpt: String(body.excerpt || "").trim(),
+    excerptEn: String(body.excerptEn || body.excerpt || "").trim(),
+    content: String(body.content || "").trim(),
+    contentEn: String(body.contentEn || body.content || "").trim(),
+    image: String(body.image || "").trim(),
+    keywords,
+    keywordsEn,
+    createdAt: String(body.createdAt || new Date().toISOString().slice(0, 10)).slice(0, 10)
+  };
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const pathname = url.pathname;
     const isYemen = isYemenVisitor(request);
 
-    // 0. حماية صفحة /admin.html على مستوى السيرفر في Cloudflare
+    // 0. حماية صفحة الإدارة ومنع أرشفتها
     if (pathname === "/admin.html" || pathname === "/admin") {
-      if (!verifyAdminTokenOrHeader(request, env)) {
-        // نسمح فقط بعرض صفحة تسجيل الدخول التي تتحقق من الخادم ولا تكشف البيانات إلا بكلمة السر الصحيحة
-        const loginUrl = new URL("/admin.html", url.origin);
-        const res = await env.ASSETS.fetch(new Request(loginUrl.toString(), request));
-        return new Response(res.body, {
-          status: res.status,
-          headers: {
-            "Content-Type": "text/html; charset=utf-8",
-            "X-Robots-Tag": "noindex, nofollow"
-          }
-        });
-      }
+      const loginUrl = new URL("/admin.html", url.origin);
+      const res = await env.ASSETS.fetch(new Request(loginUrl.toString(), request));
+      return new Response(res.body, {
+        status: res.status,
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "X-Robots-Tag": "noindex, nofollow",
+          "Cache-Control": "no-store"
+        }
+      });
     }
 
-    // 1. Sitemap XML الديناميكي لأرشفة سريعة في جوجل (العربية والإنجليزية والمقالات)
+    // 1. Sitemap XML الديناميكي لأرشفة سريعة في جوجل (عربي + إنجليزي)
     if (pathname === "/sitemap.xml") {
       const posts = await getPosts(env);
       const origin = url.origin;
@@ -143,8 +184,12 @@ export default {
         `<url><loc>${origin}/?lang=en</loc><changefreq>daily</changefreq><priority>0.95</priority></url>`
       ];
       for (const p of posts) {
-        const postLoc = p.bloggerPath ? `${origin}${p.bloggerPath}` : `${origin}/post.html?slug=${encodeURIComponent(p.slug)}`;
+        const postLoc = p.bloggerPath
+          ? `${origin}${p.bloggerPath}`
+          : `${origin}/post.html?slug=${encodeURIComponent(p.slug)}`;
+        const enLoc = postLoc.includes("?") ? `${postLoc}&amp;lang=en` : `${postLoc}?lang=en`;
         urls.push(`<url><loc>${postLoc}</loc><lastmod>${p.createdAt || "2026-01-01"}</lastmod><changefreq>weekly</changefreq><priority>0.85</priority></url>`);
+        urls.push(`<url><loc>${enLoc}</loc><lastmod>${p.createdAt || "2026-01-01"}</lastmod><changefreq>weekly</changefreq><priority>0.80</priority></url>`);
       }
       const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>`;
       return new Response(xml, {
@@ -152,7 +197,7 @@ export default {
       });
     }
 
-    // 2. API: جلب الإعدادات العامة (يُخفي رقم الواتساب كلياً عن IP اليمن من السيرفر!)
+    // 2. API: جلب الإعدادات العامة (حجب الواتساب عن IP اليمن)
     if (pathname === "/api/public-config" && request.method === "GET") {
       const settings = await getSettings(env);
       return jsonResponse({
@@ -170,7 +215,7 @@ export default {
       });
     }
 
-    // 3. API: جلب المنشورات
+    // 3. API: جلب المنشورات (بالمعرف أو المسار أو الكلمة المفتاحية)
     if (pathname === "/api/posts" && request.method === "GET") {
       const posts = await getPosts(env);
       const slug = url.searchParams.get("slug");
@@ -178,11 +223,15 @@ export default {
       const kw = url.searchParams.get("keyword");
 
       if (slug || pathParam) {
+        const normParam = normalizePath(pathParam);
         const found = posts.find(p =>
           (slug && p.slug === slug) ||
-          (pathParam && (p.bloggerPath === pathParam || p.bloggerPath === decodeURIComponent(pathParam)))
+          (normParam && normalizePath(p.bloggerPath) === normParam)
         );
-        return jsonResponse({ post: found || null, related: posts.filter(p => p.id !== (found && found.id)).slice(0, 4) });
+        return jsonResponse({
+          post: found || null,
+          related: posts.filter(p => p.id !== (found && found.id)).slice(0, 4)
+        });
       }
 
       let filtered = posts;
@@ -196,26 +245,27 @@ export default {
       return jsonResponse({ posts: filtered });
     }
 
-    // 4. API الإدارة: التحقق من كلمة المرور المخزنة في Cloudflare
+    // 4. API الإدارة: تسجيل الدخول وتخزين Cookie الجلسة
     if (pathname === "/api/admin/login" && request.method === "POST") {
       if (!verifyAdminTokenOrHeader(request, env)) {
-        return jsonResponse({ error: "كلمة مرور الإدارة غير صحيحة أو غير مطابقة لإعدادات Cloudflare" }, 401);
+        return jsonResponse({ error: "كلمة مرور الإدارة غير صحيحة أو غير مطابقة لـ ADMIN_PASSWORD في Cloudflare" }, 401);
       }
       const settings = await getSettings(env);
       const posts = await getPosts(env);
-      return new Response(JSON.stringify({
-        ok: true,
-        settings,
-        posts,
-        kvConnected: Boolean(env.SITE_KV),
-        cfSecretConfigured: Boolean(env.ADMIN_PASSWORD)
-      }), {
-        status: 200,
-        headers: {
-          "Content-Type": "application/json; charset=utf-8",
-          "Cache-Control": "no-store"
+      const pass = getExpectedAdminPassword(env);
+      return jsonResponse(
+        {
+          ok: true,
+          settings,
+          posts,
+          kvConnected: Boolean(env.SITE_KV),
+          cfSecretConfigured: Boolean(env.ADMIN_PASSWORD)
+        },
+        200,
+        {
+          "Set-Cookie": `admin_pass=${encodeURIComponent(pass)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=86400`
         }
-      });
+      );
     }
 
     // 5. API الإدارة: حفظ الإعدادات
@@ -240,50 +290,16 @@ export default {
       return jsonResponse({ ok: true, settings: updated });
     }
 
-    // 6. API الإدارة: إضافة / تعديل منشور
+    // 6. API الإدارة: إضافة / تعديل منشور واحد
     if (pathname === "/api/admin/posts" && request.method === "POST") {
       if (!verifyAdminTokenOrHeader(request, env)) return jsonResponse({ error: "غير مصرح" }, 401);
       if (!env.SITE_KV) return jsonResponse({ error: "يرجى ربط مساحة تخزين Cloudflare KV باسم SITE_KV أولاً" }, 400);
 
       const body = await request.json();
       const posts = await getPosts(env);
-      const id = body.id ? String(body.id) : String(Date.now());
-      const cleanSlug = String(body.slug || body.titleEn || body.title || id)
-        .trim()
-        .toLowerCase()
-        .replace(/\s+/g, "-")
-        .replace(/[^\u0600-\u06FFa-z0-9\-]/g, "");
+      const postObj = buildPostObject(body, 0);
 
-      let bloggerPath = String(body.bloggerPath || "").trim();
-      if (bloggerPath && !bloggerPath.startsWith("/")) {
-        bloggerPath = "/" + bloggerPath;
-      }
-
-      const keywords = Array.isArray(body.keywords)
-        ? body.keywords
-        : String(body.keywords || "").split(",").map(s => s.trim()).filter(Boolean);
-
-      const keywordsEn = Array.isArray(body.keywordsEn)
-        ? body.keywordsEn
-        : String(body.keywordsEn || "").split(",").map(s => s.trim()).filter(Boolean);
-
-      const postObj = {
-        id,
-        slug: cleanSlug || id,
-        bloggerPath: bloggerPath || `/2026/05/${cleanSlug || id}.html`,
-        title: String(body.title || "").trim(),
-        titleEn: String(body.titleEn || body.title || "").trim(),
-        excerpt: String(body.excerpt || "").trim(),
-        excerptEn: String(body.excerptEn || body.excerpt || "").trim(),
-        content: String(body.content || "").trim(),
-        contentEn: String(body.contentEn || body.content || "").trim(),
-        image: String(body.image || "").trim(),
-        keywords,
-        keywordsEn,
-        createdAt: body.createdAt || new Date().toISOString().slice(0, 10)
-      };
-
-      const idx = posts.findIndex(p => p.id === id);
+      const idx = posts.findIndex(p => p.id === postObj.id);
       if (idx >= 0) {
         posts[idx] = postObj;
       } else {
@@ -294,7 +310,42 @@ export default {
       return jsonResponse({ ok: true, post: postObj, posts });
     }
 
-    // 7. API الإدارة: حذف منشور
+    // 7. API الإدارة: الاستيراد الدفعي لملف بلوجر XML دفعة واحدة بدون تكرار
+    if (pathname === "/api/admin/import-bulk" && request.method === "POST") {
+      if (!verifyAdminTokenOrHeader(request, env)) return jsonResponse({ error: "غير مصرح" }, 401);
+      if (!env.SITE_KV) return jsonResponse({ error: "يرجى ربط مساحة تخزين Cloudflare KV باسم SITE_KV أولاً" }, 400);
+
+      const body = await request.json();
+      const incoming = Array.isArray(body.posts) ? body.posts : [];
+      if (!incoming.length) return jsonResponse({ error: "لا توجد مقالات صالحة في الملف" }, 400);
+
+      const existingPosts = await getPosts(env);
+      const existingPaths = new Set(existingPosts.map(p => normalizePath(p.bloggerPath)));
+      let addedCount = 0;
+      let skippedCount = 0;
+
+      for (let i = 0; i < incoming.length; i++) {
+        const postObj = buildPostObject(incoming[i], i);
+        const normPath = normalizePath(postObj.bloggerPath);
+        if (normPath && existingPaths.has(normPath)) {
+          skippedCount++;
+          continue;
+        }
+        existingPosts.unshift(postObj);
+        if (normPath) existingPaths.add(normPath);
+        addedCount++;
+      }
+
+      await env.SITE_KV.put("posts", JSON.stringify(existingPosts));
+      return jsonResponse({
+        ok: true,
+        addedCount,
+        skippedCount,
+        posts: existingPosts
+      });
+    }
+
+    // 8. API الإدارة: حذف منشور
     if (pathname === "/api/admin/posts" && request.method === "DELETE") {
       if (!verifyAdminTokenOrHeader(request, env)) return jsonResponse({ error: "غير مصرح" }, 401);
       if (!env.SITE_KV) return jsonResponse({ error: "يرجى ربط SITE_KV أولاً" }, 400);
@@ -306,7 +357,7 @@ export default {
       return jsonResponse({ ok: true, posts: filtered });
     }
 
-    // 8. دعم روابط بلوجر القديمة تلقائياً (مثل /2026/05/post-name.html)
+    // 9. دعم روابط بلوجر القديمة تلقائياً (مثل /2026/05/post-name.html)
     if (
       pathname.endsWith(".html") &&
       pathname !== "/index.html" &&
