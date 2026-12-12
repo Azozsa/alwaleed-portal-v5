@@ -108,8 +108,7 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
     enforceWhatsappVisibility();
   }
 
-  // جلب المنشورات من Cloudflare KV وعرضها في الصفحة الرئيسية
-// جلب المنشورات من Cloudflare KV وعرضها في الصفحة الرئيسية
+  // جلب المنشورات من Cloudflare KV وعرضها في الصفحة الرئيسية (بحد أقصى 10 مقالات)
   async function loadHomePosts() {
     var grid = document.getElementById('dynamicPostsGrid');
     if (!grid) return;
@@ -134,16 +133,16 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
         return;
       }
 
-    grid.innerHTML = posts.slice(0, 10).map(function (post)  {
+      grid.innerHTML = posts.slice(0, 10).map(function (post) {
         var isEn = currentLang === 'en';
         var postTitle = isEn ? (post.titleEn || post.title) : post.title;
         var postExcerpt = isEn ? (post.excerptEn || post.excerpt) : post.excerpt;
         var postKws = isEn && Array.isArray(post.keywordsEn) && post.keywordsEn.length ? post.keywordsEn : (post.keywords || []);
 
         var rawPath = (post.bloggerPath || '').trim().replace(/^https?:\/\/[^/]+/i, '');
-        var cleanSubPath = rawPath.replace(/^\/?post\//i, '').replace(/^\/+/, '');
-        var postBaseUrl = cleanSubPath
-          ? ('/post/' + cleanSubPath)
+        var cleanSub = rawPath.replace(/^\/?post\//i, '').replace(/^\/+/, '');
+        var postBaseUrl = cleanSub
+          ? ('/post/' + cleanSub)
           : ('/post.html?slug=' + encodeURIComponent(post.slug || post.id || ''));
         var postUrl = postBaseUrl + (isEn ? (postBaseUrl.indexOf('?') !== -1 ? '&lang=en' : '?lang=en') : '');
 
@@ -177,6 +176,7 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
       grid.innerHTML = '<p style="text-align:center;color:#ef4444;grid-column:1/-1;">تعذر تحميل المنشورات.</p>';
     }
   }
+
   // تبديل اللغة
   window.toggleLangPopover = function (e) {
     e.stopPropagation();
@@ -337,7 +337,6 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
       if (code && code !== '0') {
         countryCode.value = code;
       }
-      // تحديث إظهار/إخفاء الواتساب فوراً عند اختيار اليمن في الدولة أو رمز الهاتف
       enforceWhatsappVisibility();
     }
 
@@ -534,7 +533,6 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
 
     function buildResultCard(item) {
       var approved = isApproved(item.status);
-      // حظر الواتساب والتحويل إذا كان IP يمني أو الجنسية اليمن أو الهاتف يبدأ بـ 967 أو لم يتم ضبط رقم واتساب
       var blocked = isYemenRestricted(item.nationality, item.whatsapp ? String(item.whatsapp).slice(0, 3) : '') || !SITE_CONFIG.whatsappNumber;
 
       var html = '<div class="result-card">';
