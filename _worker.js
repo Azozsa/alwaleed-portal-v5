@@ -56,7 +56,13 @@ function jsonResponse(data, status = 200, extraHeaders = {}) {
     }
   });
 }
-
+function formatPublicPostPath(rawPath, slug, id) {
+  const clean = normalizePath(rawPath).replace(/^\/post(?=\/|$)/i, "");
+  if (clean && clean !== "/") {
+    return "/post" + clean;
+  }
+  return "/post.html?slug=" + encodeURIComponent(slug || id || "1");
+}
 function normalizePath(p) {
   if (!p) return "";
   try {
@@ -151,6 +157,14 @@ function buildPostObject(body, fallbackIndex = 0) {
   };
 }
 
+function formatPublicPostPath(rawPath, slug, id) {
+  const clean = normalizePath(rawPath).replace(/^\/post(?=\/|$)/i, "");
+  if (clean && clean !== "/") {
+    return "/post" + clean;
+  }
+  return "/post.html?slug=" + encodeURIComponent(slug || id || "1");
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -180,9 +194,7 @@ export default {
         `<url><loc>${origin}/?lang=en</loc><changefreq>daily</changefreq><priority>0.95</priority></url>`
       ];
       for (const p of posts) {
-        const postLoc = p.bloggerPath
-          ? `${origin}${p.bloggerPath}`
-          : `${origin}/post.html?slug=${encodeURIComponent(p.slug)}`;
+        const postLoc = `${origin}${formatPublicPostPath(p.bloggerPath, p.slug, p.id)}`;
         const enLoc = postLoc.includes("?") ? `${postLoc}&amp;lang=en` : `${postLoc}?lang=en`;
         urls.push(`<url><loc>${postLoc}</loc><lastmod>${p.createdAt || "2026-01-01"}</lastmod><changefreq>weekly</changefreq><priority>0.85</priority></url>`);
         urls.push(`<url><loc>${enLoc}</loc><lastmod>${p.createdAt || "2026-01-01"}</lastmod><changefreq>weekly</changefreq><priority>0.80</priority></url>`);
@@ -219,11 +231,14 @@ export default {
       const kw = (url.searchParams.get("keyword") || "").trim();
 
       if (slug || pathParam) {
-        const normParam = normalizePath(pathParam);
-        const found = posts.find(p =>
-          (slug && (p.slug === slug || String(p.id) === slug)) ||
-          (normParam && (normalizePath(p.bloggerPath) === normParam || normalizePath(p.bloggerPath) === `${normParam}.html`))
-        );
+        const cleanLookup = normalizePath(pathParam).replace(/^\/post(?=\/|$)/i, "") || "/";
+        const found = posts.find(p => {
+          const pPath = normalizePath(p.bloggerPath).replace(/^\/post(?=\/|$)/i, "") || "/";
+          return (
+            (slug && (p.slug === slug || String(p.id) === slug)) ||
+            (pathParam && (pPath === cleanLookup || pPath === `${cleanLookup}.html`))
+          );
+        });
         if (found) {
           return jsonResponse({
             post: found,
@@ -325,14 +340,14 @@ export default {
       if (!incoming.length) return jsonResponse({ error: "لا توجد مقالات صالحة في الملف" }, 400);
 
       const existingPosts = await getPosts(env);
-      const existingPaths = new Set(existingPosts.map(p => normalizePath(p.bloggerPath)));
+      const existingPaths = new Set(existingPosts.map(p => normalizePath(p.bloggerPath).replace(/^\/post(?=\/|$)/i, "")));
       const existingTitles = new Set(existingPosts.map(p => String(p.title || "").trim()));
       let addedCount = 0;
       let skippedCount = 0;
 
       for (let i = 0; i < incoming.length; i++) {
         const postObj = buildPostObject(incoming[i], i);
-        const normPath = normalizePath(postObj.bloggerPath);
+        const normPath = normalizePath(postObj.bloggerPath).replace(/^\/post(?=\/|$)/i, "");
         if ((normPath && existingPaths.has(normPath)) || (postObj.title && existingTitles.has(postObj.title))) {
           skippedCount++;
           continue;

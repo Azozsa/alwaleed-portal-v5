@@ -62,6 +62,14 @@ function sanitizeUrl(url) {
   return '';
 }
 
+function formatPostLink(rawPath, fallbackSlug) {
+  var p = String(rawPath || '').trim().replace(/^https?:\/\/[^/]+/i, '');
+  if (p) {
+    return '/post/' + p.replace(/^\/?post\//i, '').replace(/^\/+/, '');
+  }
+  return '/post.html?slug=' + encodeURIComponent(fallbackSlug || '');
+}
+
 (async function () {
   var params = new URLSearchParams(window.location.search);
   var slug = (params.get('slug') || '').trim();
@@ -77,14 +85,16 @@ function sanitizeUrl(url) {
   }
 
   var currentPath = window.location.pathname;
-  if (!slug && !pathParam && currentPath.startsWith('/post/') && currentPath.length > 6) {
-    slug = decodeURIComponent(currentPath.slice(6)).replace(/\.html$/i, '');
+  if (!pathParam && currentPath.startsWith('/post/') && currentPath.length > 6) {
+    pathParam = '/' + decodeURIComponent(currentPath.slice(6)).replace(/^\/+/, '');
+    if (!slug) {
+      slug = pathParam.split('/').pop().replace(/\.html$/i, '');
+    }
   }
 
-  var lookupPath = pathParam || (currentPath !== '/post.html' && currentPath !== '/post' ? currentPath : '');
   var queryParts = [];
   if (slug) queryParts.push('slug=' + encodeURIComponent(slug));
-  if (lookupPath) queryParts.push('path=' + encodeURIComponent(lookupPath));
+  if (pathParam) queryParts.push('path=' + encodeURIComponent(pathParam));
 
   var apiUrl = '/api/posts' + (queryParts.length ? '?' + queryParts.join('&') : '');
   var container = document.getElementById('postContainer');
@@ -111,7 +121,7 @@ function sanitizeUrl(url) {
     var content = isEn ? (post.contentEn || post.content) : post.content;
     var kws = isEn && Array.isArray(post.keywordsEn) && post.keywordsEn.length ? post.keywordsEn : (post.keywords || []);
     var safeImg = sanitizeUrl(post.image);
-    var postUrl = post.bloggerPath || ('/post.html?slug=' + encodeURIComponent(post.slug || post.id));
+    var postUrl = formatPostLink(post.bloggerPath, post.slug || post.id);
 
     document.title = title + (isEn ? ' - Alwaleed Philanthropies' : ' - مؤسسة الوليد للإنسانية');
     document.getElementById('pageTitle').textContent = document.title;
@@ -146,11 +156,11 @@ function sanitizeUrl(url) {
         (isEn ? 'Related Articles' : 'شاهد أيضاً') +
         '</h3><div class="related-grid">' +
         related.map(function (r) {
-          var rUrl = r.bloggerPath || ('/post.html?slug=' + encodeURIComponent(r.slug || r.id));
+          var rUrl = formatPostLink(r.bloggerPath, r.slug || r.id) + (isEn ? '?lang=en' : '');
           var rTitle = isEn ? (r.titleEn || r.title) : r.title;
           var rImg = sanitizeUrl(r.image);
           var imgTag = rImg ? '<div class="related-img-holder"><img src="' + escapeHtml(rImg) + '" alt="' + escapeHtml(rTitle) + '" loading="lazy"/></div>' : '';
-          return '<a class="related-card" href="' + escapeHtml(rUrl) + (isEn ? '?lang=en' : '') + '">' +
+          return '<a class="related-card" href="' + escapeHtml(rUrl) + '">' +
             imgTag +
             '<div class="related-title">' + escapeHtml(rTitle) + '</div>' +
           '</a>';
