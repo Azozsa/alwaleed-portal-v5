@@ -221,46 +221,64 @@ export default {
     }
 
     // 3. API: جلب المنشورات (بالمعرف أو المسار أو الكلمة المفتاحية + بديل أحدث مقال)
-    if (pathname === "/api/posts" && request.method === "GET") {
-      const posts = await getPosts(env);
-      const slug = (url.searchParams.get("slug") || "").trim();
-      const pathParam = (url.searchParams.get("path") || "").trim();
-      const kw = (url.searchParams.get("keyword") || "").trim();
+   if (pathname === "/api/posts" && request.method === "GET") {
+  const posts = await getPosts(env);
+  const slug = (url.searchParams.get("slug") || "").trim();
+  const rawPath = (url.searchParams.get("path") || "").trim();
+  const kw = (url.searchParams.get("keyword") || "").trim();
 
-      if (slug || pathParam) {
-        const cleanLookup = normalizePath(pathParam).replace(/^\/post(?=\/|$)/i, "") || "/";
-        const found = posts.find(p => {
-          const pPath = normalizePath(p.bloggerPath).replace(/^\/post(?=\/|$)/i, "") || "/";
-          return (
-            (slug && (p.slug === slug || String(p.id) === slug)) ||
-            (pathParam && (pPath === cleanLookup || pPath === `${cleanLookup}.html`))
-          );
-        });
-        if (found) {
-          return jsonResponse({
-            post: found,
-            related: posts.filter(p => p.id !== found.id).slice(0, 4),
-            fallback: false
-          });
-        }
-        const latest = posts[0] || null;
-        return jsonResponse({
-          post: latest,
-          related: latest ? posts.filter(p => p.id !== latest.id).slice(0, 4) : [],
-          fallback: Boolean(latest)
-        });
-      }
+  if (slug || rawPath) {
+    const cleanLookup = normalizePath(rawPath).replace(/^\/post(?=\/|$)/i, "") || "/";
+    const found = posts.find(p => {
+      const pPath = normalizePath(p.bloggerPath).replace(/^\/post(?=\/|$)/i, "") || "/";
+      return (
+        (slug && (p.slug === slug || String(p.id) === slug)) ||
+        (rawPath && (pPath === cleanLookup || pPath === `${cleanLookup}.html`))
+      );
+    });
 
-      let filtered = posts;
-      if (kw) {
-        const kwLower = kw.toLowerCase();
-        filtered = posts.filter(p =>
-          (Array.isArray(p.keywords) && p.keywords.some(k => k.toLowerCase().includes(kwLower))) ||
-          (Array.isArray(p.keywordsEn) && p.keywordsEn.some(k => k.toLowerCase().includes(kwLower)))
-        );
-      }
-      return jsonResponse({ posts: filtered });
+    if (found) {
+      return jsonResponse({
+        post: found,
+        related: posts.filter(p => p.id !== found.id).slice(0, 4),
+        fallback: false
+      });
     }
+
+    const latest = posts[0] || null;
+    return jsonResponse({
+      post: latest,
+      related: latest ? posts.filter(p => p.id !== latest.id).slice(0, 4) : [],
+      fallback: Boolean(latest)
+    });
+  }
+
+  let filtered = posts;
+  if (kw) {
+    const kwLower = kw.toLowerCase();
+    filtered = posts.filter(p =>
+      (Array.isArray(p.keywords) && p.keywords.some(k => k.toLowerCase().includes(kwLower))) ||
+      (Array.isArray(p.keywordsEn) && p.keywordsEn.some(k => k.toLowerCase().includes(kwLower)))
+    );
+  }
+  return jsonResponse({ posts: filtered });
+}
+
+if (
+  pathname === "/post" ||
+  pathname.startsWith("/post/") ||
+  (pathname.endsWith(".html") &&
+    pathname !== "/index.html" &&
+    pathname !== "/post.html" &&
+    pathname !== "/admin.html")
+) {
+  const assetRes = pathname.endsWith(".html") ? await env.ASSETS.fetch(request) : null;
+  if (!assetRes || assetRes.status === 404) {
+    const postPageUrl = new URL("/post.html", url.origin);
+    return env.ASSETS.fetch(new Request(postPageUrl.toString(), request));
+  }
+  return assetRes;
+}
 
     // 4. API الإدارة: تسجيل الدخول وتخزين Cookie الجلسة
     if (pathname === "/api/admin/login" && request.method === "POST") {
