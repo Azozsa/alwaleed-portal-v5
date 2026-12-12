@@ -29,7 +29,6 @@
       gap: 12px;
       flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
       background: rgba(255, 255, 255, 0.12);
       padding: 14px;
       border-radius: 14px;
@@ -43,13 +42,6 @@
       font-size: 14px;
       color: #102119;
       background: #fff;
-    }
-    .archive-count-pill {
-      background: rgba(255, 255, 255, 0.18);
-      padding: 8px 14px;
-      border-radius: 99px;
-      font-size: 13px;
-      font-weight: 800;
     }
     .archive-path-tag {
       display: inline-block;
@@ -114,7 +106,6 @@
   <p>تصفح كافة المقالات المنشورة حسب روابطها المخصصة والبحث بالكلمات المفتاحية أو العناوين.</p>
   <div class="archive-controls">
     <input class="archive-search-input" id="archiveSearchInput" placeholder="ابحث بعنوان المقال أو كلمة مفتاحية..." type="search" />
-    <span class="archive-count-pill" id="archiveCountBadge">جاري التحميل...</span>
   </div>
 </section>
 
@@ -139,7 +130,7 @@
   var lang = params.get('lang') || localStorage.getItem('portalLang') || 'ar';
   var isEn = lang === 'en';
   var kwParam = (params.get('keyword') || '').trim();
-  var PAGE_SIZE = 12;
+  var PAGE_SIZE = 10;
   var allPosts = [];
   var filteredPosts = [];
   var currentPage = 1;
@@ -179,9 +170,7 @@
 
   function renderArchive() {
     var grid = document.getElementById('allPostsGrid');
-    var badge = document.getElementById('archiveCountBadge');
     var pag = document.getElementById('archivePagination');
-    badge.textContent = 'إجمالي المنشورات: ' + filteredPosts.length;
 
     if (!filteredPosts.length) {
       grid.innerHTML = '<p style="text-align:center;color:#6b7280;grid-column:1/-1;">لا توجد منشورات مطابقة للبحث حالياً.</p>';
@@ -232,8 +221,14 @@
 
     if (totalPages > 1) {
       var btns = [];
+      if (currentPage > 1) {
+        btns.push('<button class="page-btn" data-page="' + (currentPage - 1) + '">السابق</button>');
+      }
       for (var p = 1; p <= totalPages; p++) {
         btns.push('<button class="page-btn ' + (p === currentPage ? 'active' : '') + '" data-page="' + p + '">' + p + '</button>');
+      }
+      if (currentPage < totalPages) {
+        btns.push('<button class="page-btn" data-page="' + (currentPage + 1) + '">التالي</button>');
       }
       pag.innerHTML = btns.join('');
       pag.querySelectorAll('.page-btn').forEach(function (b) {
