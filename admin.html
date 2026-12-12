@@ -326,7 +326,7 @@ document.getElementById('importXmlBtn').addEventListener('click', async function
   var fileInput = document.getElementById('bloggerXmlFile');
   var msg = document.getElementById('xmlImportMsg');
   if (!fileInput.files || !fileInput.files[0]) {
-    alert('يرجى اختيار ملف XML الخاص ببلوجر أولاً');
+    alert('يرجى اختيار ملف XML أو Atom الخاص ببلوجر أولاً');
     return;
   }
 
@@ -338,7 +338,7 @@ document.getElementById('importXmlBtn').addEventListener('click', async function
     var xmlText = await fileInput.files[0].text();
     var parser = new DOMParser();
     var doc = parser.parseFromString(xmlText, 'text/xml');
-   var entries = Array.from(doc.getElementsByTagName('entry'));
+    var entries = Array.from(doc.getElementsByTagName('entry'));
     var extractedPosts = [];
 
     for (var i = 0; i < entries.length; i++) {
@@ -404,31 +404,6 @@ document.getElementById('importXmlBtn').addEventListener('click', async function
       });
     }
 
-      // 4. استخراج أول صورة وملخص نصي نظيف
-      var tempDiv = document.createElement('div');
-      tempDiv.innerHTML = content;
-      var firstImg = tempDiv.querySelector('img');
-      var imgSrc = firstImg ? firstImg.getAttribute('src') : '';
-      var plainText = (tempDiv.textContent || '').replace(/\s+/g, ' ').trim();
-      var excerpt = plainText.slice(0, 175) + (plainText.length > 175 ? '...' : '');
-
-      // 5. استخراج التصنيفات (Labels) ككلمات مفتاحية
-      var tags = categories
-        .filter(function (c) { return (c.getAttribute('scheme') || '').indexOf('atom/ns') !== -1; })
-        .map(function (c) { return c.getAttribute('term'); })
-        .filter(Boolean);
-
-      extractedPosts.push({
-        title: title,
-        bloggerPath: bloggerPath,
-        image: imgSrc,
-        keywords: tags.length ? tags : ['مؤسسة الوليد للإنسانية'],
-        excerpt: excerpt,
-        content: content,
-        createdAt: pubEl ? pubEl.textContent.slice(0, 10) : new Date().toISOString().slice(0, 10)
-      });
-    }
-
     if (!extractedPosts.length) {
       msg.style.color = '#dc2626';
       msg.textContent = 'لم يتم العثور على مقالات منشورة صالحة داخل هذا الملف.';
@@ -438,7 +413,6 @@ document.getElementById('importXmlBtn').addEventListener('click', async function
 
     msg.textContent = 'تم استخراج ' + extractedPosts.length + ' مقالاً، جاري حفظها في Cloudflare KV...';
 
-    // 6. إرسال جميع المقالات دفعة واحدة للسيرفر
     var res = await fetch('/api/admin/import-bulk', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Admin-Password': adminPassword },
@@ -457,7 +431,7 @@ document.getElementById('importXmlBtn').addEventListener('click', async function
     }
   } catch (err) {
     msg.style.color = '#dc2626';
-    msg.textContent = 'حدث خطأ أثناء قراءة ملف XML: ' + err.message;
+    msg.textContent = 'حدث خطأ أثناء قراءة الملف: ' + err.message;
   } finally {
     btn.disabled = false;
   }
