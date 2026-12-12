@@ -1,3 +1,7 @@
+```[cite: 18]
+
+### 3. ملف `_worker.js`
+```javascript
 /**
  * Cloudflare Pages / Workers Full Backend (_worker.js) - v5.2
  * - يخدم /post و /post/2026/06/blog-post_47.html عبر post.html
@@ -169,7 +173,6 @@ export default {
     const pathname = url.pathname;
     const isYemen = isYemenVisitor(request);
 
-    // 0. حماية صفحة الإدارة ومنع أرشفتها
     if (pathname === "/admin.html" || pathname === "/admin") {
       const loginUrl = new URL("/admin.html", url.origin);
       const res = await env.ASSETS.fetch(new Request(loginUrl.toString(), request));
@@ -183,7 +186,6 @@ export default {
       });
     }
 
-    // 1. Sitemap XML الديناميكي لأرشفة سريعة في جوجل (عربي + إنجليزي)
     if (pathname === "/sitemap.xml") {
       const posts = await getPosts(env);
       const origin = url.origin;
@@ -203,7 +205,6 @@ export default {
       });
     }
 
-    // 2. API: جلب الإعدادات العامة (حجب الواتساب عن IP اليمن)
     if (pathname === "/api/public-config" && request.method === "GET") {
       const settings = await getSettings(env);
       return jsonResponse({
@@ -221,7 +222,6 @@ export default {
       });
     }
 
-    // 3. API: جلب المنشورات (بالمعرف أو المسار أو الكلمة المفتاحية + بديل أحدث مقال)
     if (pathname === "/api/posts" && request.method === "GET") {
       const posts = await getPosts(env);
       const slug = (url.searchParams.get("slug") || "").trim();
@@ -230,11 +230,14 @@ export default {
 
       if (slug || rawPath) {
         const cleanLookup = normalizePath(rawPath).replace(/^\/post(?=\/|$)/i, "") || "/";
+        const decodedSlug = decodeURIComponent(slug || "").trim();
         const found = posts.find(p => {
           const pPath = normalizePath(p.bloggerPath).replace(/^\/post(?=\/|$)/i, "") || "/";
+          const pSlug = String(p.slug || "").trim();
+          const pId = String(p.id || "").trim();
           return (
-            (slug && (p.slug === slug || String(p.id) === slug)) ||
-            (rawPath && (pPath === cleanLookup || pPath === `${cleanLookup}.html`))
+            (decodedSlug && (pSlug === decodedSlug || pId === decodedSlug || encodeURIComponent(pSlug) === slug)) ||
+            (rawPath && (pPath === cleanLookup || pPath === `${cleanLookup}.html` || pPath.endsWith(`/${decodedSlug}.html`)))
           );
         });
 
@@ -265,7 +268,6 @@ export default {
       return jsonResponse({ posts: filtered });
     }
 
-    // 4. API الإدارة: تسجيل الدخول وتخزين Cookie الجلسة
     if (pathname === "/api/admin/login" && request.method === "POST") {
       if (!verifyAdminTokenOrHeader(request, env)) {
         return jsonResponse({ error: "كلمة مرور الإدارة غير صحيحة أو غير مطابقة لـ ADMIN_PASSWORD في Cloudflare" }, 401);
@@ -288,7 +290,6 @@ export default {
       );
     }
 
-    // 5. API الإدارة: حفظ الإعدادات
     if (pathname === "/api/admin/settings" && request.method === "POST") {
       if (!verifyAdminTokenOrHeader(request, env)) return jsonResponse({ error: "غير مصرح" }, 401);
       if (!env.SITE_KV) return jsonResponse({ error: "يرجى ربط مساحة تخزين Cloudflare KV باسم SITE_KV أولاً" }, 400);
@@ -310,7 +311,6 @@ export default {
       return jsonResponse({ ok: true, settings: updated });
     }
 
-    // 6. API الإدارة: إضافة / تعديل منشور واحد
     if (pathname === "/api/admin/posts" && request.method === "POST") {
       if (!verifyAdminTokenOrHeader(request, env)) return jsonResponse({ error: "غير مصرح" }, 401);
       if (!env.SITE_KV) return jsonResponse({ error: "يرجى ربط مساحة تخزين Cloudflare KV باسم SITE_KV أولاً" }, 400);
@@ -330,7 +330,6 @@ export default {
       return jsonResponse({ ok: true, post: postObj, posts });
     }
 
-    // 7. API الإدارة: الاستيراد الدفعي لملف بلوجر XML / Atom بدون تكرار
     if (pathname === "/api/admin/import-bulk" && request.method === "POST") {
       if (!verifyAdminTokenOrHeader(request, env)) return jsonResponse({ error: "غير مصرح" }, 401);
       if (!env.SITE_KV) return jsonResponse({ error: "يرجى ربط مساحة تخزين Cloudflare KV باسم SITE_KV أولاً" }, 400);
@@ -367,7 +366,6 @@ export default {
       });
     }
 
-    // 8. API الإدارة: حذف منشور
     if (pathname === "/api/admin/posts" && request.method === "DELETE") {
       if (!verifyAdminTokenOrHeader(request, env)) return jsonResponse({ error: "غير مصرح" }, 401);
       if (!env.SITE_KV) return jsonResponse({ error: "يرجى ربط SITE_KV أولاً" }, 400);
@@ -379,7 +377,6 @@ export default {
       return jsonResponse({ ok: true, posts: filtered });
     }
 
-    // 9. خدمة الأيقونات وضمان عدم ظهور 404
     if (pathname === "/favicon.ico" || pathname === "/favicon.png") {
       const assetRes = await env.ASSETS.fetch(request);
       if (assetRes.ok) return assetRes;
@@ -392,13 +389,18 @@ export default {
       });
     }
 
-    // 10. توجيه /post و /post/... وروابط بلوجر القديمة (.html) إلى post.html
+    if (pathname === "/posts" || pathname === "/posts.html") {
+      const postsPageUrl = new URL("/posts.html", url.origin);
+      return env.ASSETS.fetch(new Request(postsPageUrl.toString(), request));
+    }
+
     if (
       pathname === "/post" ||
       pathname.startsWith("/post/") ||
       (pathname.endsWith(".html") &&
         pathname !== "/index.html" &&
         pathname !== "/post.html" &&
+        pathname !== "/posts.html" &&
         pathname !== "/admin.html")
     ) {
       const assetRes = pathname.endsWith(".html") ? await env.ASSETS.fetch(request) : null;
@@ -412,3 +414,4 @@ export default {
     return env.ASSETS.fetch(request);
   }
 };
+```[cite: 22]
