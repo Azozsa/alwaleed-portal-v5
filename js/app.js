@@ -109,73 +109,74 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
   }
 
   // جلب المنشورات من Cloudflare KV وعرضها في الصفحة الرئيسية
- async function loadHomePosts() {
-  var grid = document.getElementById('dynamicPostsGrid');
-  if (!grid) return;
+// جلب المنشورات من Cloudflare KV وعرضها في الصفحة الرئيسية
+  async function loadHomePosts() {
+    var grid = document.getElementById('dynamicPostsGrid');
+    if (!grid) return;
 
-  var keywordFilter = getQueryParam('keyword') || '';
-  var filterBanner = document.getElementById('keywordFilterBanner');
-  if (keywordFilter && filterBanner) {
-    filterBanner.style.display = 'flex';
-    filterBanner.innerHTML =
-      '<span>عرض المقالات المرتبطة بالكلمة المفتاحية: <strong>' + escapeHtml(keywordFilter) + '</strong></span>' +
-      '<a href="/" style="color:#008060;font-weight:bold;text-decoration:underline;">عرض الكل</a>';
-  }
-
-  try {
-    var apiUrl = '/api/posts' + (keywordFilter ? '?keyword=' + encodeURIComponent(keywordFilter) : '');
-    var res = await fetch(apiUrl);
-    var data = await res.json();
-    var posts = data.posts || [];
-
-    if (!posts.length) {
-      grid.innerHTML = '<p style="text-align:center;color:#6b7280;grid-column:1/-1;">لا توجد منشورات متاحة حالياً.</p>';
-      return;
+    var keywordFilter = getQueryParam('keyword') || '';
+    var filterBanner = document.getElementById('keywordFilterBanner');
+    if (keywordFilter && filterBanner) {
+      filterBanner.style.display = 'flex';
+      filterBanner.innerHTML =
+        '<span>عرض المقالات المرتبطة بالكلمة المفتاحية: <strong>' + escapeHtml(keywordFilter) + '</strong></span>' +
+        '<a href="/" style="color:#008060;font-weight:bold;text-decoration:underline;">عرض الكل</a>';
     }
 
-    grid.innerHTML = posts.map(function (post) {
-      var isEn = currentLang === 'en';
-      var postTitle = isEn ? (post.titleEn || post.title) : post.title;
-      var postExcerpt = isEn ? (post.excerptEn || post.excerpt) : post.excerpt;
-      var postKws = isEn && Array.isArray(post.keywordsEn) && post.keywordsEn.length ? post.keywordsEn : (post.keywords || []);
+    try {
+      var apiUrl = '/api/posts' + (keywordFilter ? '?keyword=' + encodeURIComponent(keywordFilter) : '');
+      var res = await fetch(apiUrl);
+      var data = await res.json();
+      var posts = data.posts || [];
 
-      var rawPath = (post.bloggerPath || '').trim().replace(/^https?:\/\/[^/]+/i, '');
-      var cleanSubPath = rawPath.replace(/^\/?post\//i, '').replace(/^\/+/, '');
-      var postBaseUrl = cleanSubPath
-        ? ('/post/' + cleanSubPath)
-        : ('/post.html?slug=' + encodeURIComponent(post.slug || post.id || ''));
-      var postUrl = postBaseUrl + (isEn ? (postBaseUrl.indexOf('?') !== -1 ? '&lang=en' : '?lang=en') : '');
+      if (!posts.length) {
+        grid.innerHTML = '<p style="text-align:center;color:#6b7280;grid-column:1/-1;">لا توجد منشورات متاحة حالياً.</p>';
+        return;
+      }
 
-      var imgUrl = post.image || 'https://blogger.googleusercontent.com/img/a/AVvXsEjyEGvgT5cigfGWRod-XU48WUUD52gahYfUFljHkXFktKsO_Z5tmZVDLaBXaHzKtBHdtVksWW-tedjvnk6U8FRlNFRv-DmtlWN50e5ttSxNYibR-e1G68ix5ZJbjUM_zRZ7siPxdXw664tKVaJi55oJZUU_FH8h0QGdpm4akw9SuEODBWRrJLhFC97ruI6g';
-      var kwHtml = postKws.slice(0, 3).map(function (k) {
-        return '<a class="kw-badge" href="/?keyword=' + encodeURIComponent(k) + (isEn ? '&lang=en' : '') + '">#' + escapeHtml(k) + '</a>';
+      grid.innerHTML = posts.map(function (post) {
+        var isEn = currentLang === 'en';
+        var postTitle = isEn ? (post.titleEn || post.title) : post.title;
+        var postExcerpt = isEn ? (post.excerptEn || post.excerpt) : post.excerpt;
+        var postKws = isEn && Array.isArray(post.keywordsEn) && post.keywordsEn.length ? post.keywordsEn : (post.keywords || []);
+
+        var rawPath = (post.bloggerPath || '').trim().replace(/^https?:\/\/[^/]+/i, '');
+        var cleanSubPath = rawPath.replace(/^\/?post\//i, '').replace(/^\/+/, '');
+        var postBaseUrl = cleanSubPath
+          ? ('/post/' + cleanSubPath)
+          : ('/post.html?slug=' + encodeURIComponent(post.slug || post.id || ''));
+        var postUrl = postBaseUrl + (isEn ? (postBaseUrl.indexOf('?') !== -1 ? '&lang=en' : '?lang=en') : '');
+
+        var imgUrl = post.image || 'https://blogger.googleusercontent.com/img/a/AVvXsEjyEGvgT5cigfGWRod-XU48WUUD52gahYfUFljHkXFktKsO_Z5tmZVDLaBXaHzKtBHdtVksWW-tedjvnk6U8FRlNFRv-DmtlWN50e5ttSxNYibR-e1G68ix5ZJbjUM_zRZ7siPxdXw664tKVaJi55oJZUU_FH8h0QGdpm4akw9SuEODBWRrJLhFC97ruI6g';
+        var kwHtml = postKws.slice(0, 3).map(function (k) {
+          return '<a class="kw-badge" href="/?keyword=' + encodeURIComponent(k) + (isEn ? '&lang=en' : '') + '">#' + escapeHtml(k) + '</a>';
+        }).join('');
+
+        return (
+          '<article class="article-card" itemscope itemtype="https://schema.org/BlogPosting">' +
+            '<div class="article-thumbnail-wrapper">' +
+              '<a href="' + escapeHtml(postUrl) + '">' +
+                '<img class="article-img" itemprop="image" alt="' + escapeHtml(postTitle) + '" src="' + escapeHtml(imgUrl) + '" loading="lazy"/>' +
+              '</a>' +
+            '</div>' +
+            '<div class="article-details">' +
+              '<div>' +
+                '<span class="article-date"><time itemprop="datePublished">' + escapeHtml(post.createdAt || '') + '</time></span>' +
+                '<h3 class="article-title" itemprop="headline"><a href="' + escapeHtml(postUrl) + '">' + escapeHtml(postTitle) + '</a></h3>' +
+                '<p class="article-snippet" itemprop="description">' + escapeHtml(postExcerpt || '') + '</p>' +
+                '<div class="article-keywords">' + kwHtml + '</div>' +
+              '</div>' +
+              '<div style="margin-top:10px;">' +
+                '<a class="btn-readmore" href="' + escapeHtml(postUrl) + '">' + (isEn ? 'Read More & Details →' : 'عرض التفاصيل والمعلومات ←') + '</a>' +
+              '</div>' +
+            '</div>' +
+          '</article>'
+        );
       }).join('');
-
-      return (
-        '<article class="article-card" itemscope itemtype="https://schema.org/BlogPosting">' +
-          '<div class="article-thumbnail-wrapper">' +
-            '<a href="' + escapeHtml(postUrl) + '">' +
-              '<img class="article-img" itemprop="image" alt="' + escapeHtml(postTitle) + '" src="' + escapeHtml(imgUrl) + '" loading="lazy"/>' +
-            '</a>' +
-          '</div>' +
-          '<div class="article-details">' +
-            '<div>' +
-              '<span class="article-date"><time itemprop="datePublished">' + escapeHtml(post.createdAt || '') + '</time></span>' +
-              '<h3 class="article-title" itemprop="headline"><a href="' + escapeHtml(postUrl) + '">' + escapeHtml(postTitle) + '</a></h3>' +
-              '<p class="article-snippet" itemprop="description">' + escapeHtml(postExcerpt || '') + '</p>' +
-              '<div class="article-keywords">' + kwHtml + '</div>' +
-            '</div>' +
-            '<div style="margin-top:10px;">' +
-              '<a class="btn-readmore" href="' + escapeHtml(postUrl) + '">' + (isEn ? 'Read More & Details →' : 'عرض التفاصيل والمعلومات ←') + '</a>' +
-            '</div>' +
-          '</div>' +
-        '</article>'
-      );
-    }).join('');
-  } catch (err) {
-    grid.innerHTML = '<p style="text-align:center;color:#ef4444;grid-column:1/-1;">تعذر تحميل المنشورات.</p>';
+    } catch (err) {
+      grid.innerHTML = '<p style="text-align:center;color:#ef4444;grid-column:1/-1;">تعذر تحميل المنشورات.</p>';
+    }
   }
-}
   // تبديل اللغة
   window.toggleLangPopover = function (e) {
     e.stopPropagation();
