@@ -72,13 +72,6 @@ function normalizePath(p) {
   return p;
 }
 
-function formatPublicPostPath(rawPath, slug, id) {
-  const clean = normalizePath(rawPath).replace(/^\/post(?=\/|$)/i, "");
-  if (clean && clean !== "/") {
-    return "/post" + clean;
-  }
-  return "/post.html?slug=" + encodeURIComponent(slug || id || "1");
-}
 
 function isYemenVisitor(request) {
   const country = (request.cf && request.cf.country) ? String(request.cf.country).toUpperCase() : "";
@@ -162,7 +155,13 @@ function buildPostObject(body, fallbackIndex = 0) {
     createdAt: String(body.createdAt || new Date().toISOString().slice(0, 10)).slice(0, 10)
   };
 }
-
+function formatPublicPostPath(rawPath, slug, id) {
+  const clean = normalizePath(rawPath).replace(/^\/post(?=\/|$)/i, "");
+  if (clean && clean !== "/") {
+    return "/post" + clean;
+  }
+  return "/post.html?slug=" + encodeURIComponent(slug || id || "1");
+}
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
