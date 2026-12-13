@@ -1,9 +1,5 @@
-```[cite: 18]
-
-### 3. ملف `_worker.js`
-```javascript
 /**
- * Cloudflare Pages / Workers Full Backend (_worker.js) - v5.2
+ * Cloudflare Pages / Workers Full Backend (_worker.js) - v5.3
  * - يخدم /post و /post/2026/06/blog-post_47.html عبر post.html
  * - يطابق /api/posts مع /post/... و /2026/... ويُرجع أحدث منشور عند عدم وجود مطابقة
  * - يدعم الاستيراد الدفعي لملفات بلوجر XML / Atom بدون تكرار
@@ -15,8 +11,8 @@ const DEFAULT_SETTINGS = {
   defaultWhatsappMsg: "مرحباً، أريد التواصل مع مكتب الشكاوى والاستفسار",
   siteName: "مؤسسة الوليد للإنسانية - البوابة الإلكترونية",
   siteNameEn: "Alwaleed Philanthropies - Humanitarian Aid & Request Portal",
-  siteKeywords: "مؤسسة الوليد بن طلال الإنسانية, تسجيل الوليد بن طلال, مساعدة الوليد بن طلال للمحتاجين, الاستعلام عن مساعدة الوليد, مكتب شكاوى الوليد للإنسانية, مساعدات سكنية ومالية, تقديم طلب مساعدة الوليد, مساعدات الوليد بن طلال المالية, تقديم طلب مساعدة الوليد بن طلال 2026, رابط تسجيل الوليد بن طلال, طريقة التسجيل في مساعدات الوليد بن طلال, شروط مساعدات الوليد بن طلال, رقم الوليد بن طلال للمساعدات, بريد مؤسسة الوليد بن طلال, دعم مالي من الوليد بن طلال, مساعدات طبية الوليد بن طلال, مساعدات سكنية الوليد بن طلال, الاستعلام برقم الهوية مؤسسة الوليد, متابعة طلب مساعدة الوليد, شكوى لمؤسسة الوليد بن طلال, الوليد للإنسانية السعودية, تقرير السعودية 2025 مؤسسة الوليد, نحن شركاء في سعي الإنسانية, معاً من أجل الإنسان, مبادرات الوليد بن طلال الإنسانية",
-  siteKeywordsEn: "Alwaleed Philanthropies, Alwaleed bin Talal foundation aid, Alwaleed humanitarian assistance registration, track Alwaleed aid request, Alwaleed Philanthropies complaints office, financial and housing aid, how to apply for Alwaleed bin Talal aid, Alwaleed Philanthropies application portal 2026, Alwaleed Philanthropies eligibility requirements, check Alwaleed aid status by ID, Alwaleed Philanthropies housing grant, medical relief Alwaleed bin Talal, Alwaleed Philanthropies contact email, Saudi Arabia report 2025 Alwaleed Philanthropies, partners in humanity Alwaleed Philanthropies, together for humanity",
+  siteKeywords: "مؤسسة الوليد بن طلال الإنسانية, تسجيل الوليد بن طلال, مساعدة الوليد بن طلال للمحتاجين, الاستعلام عن مساعدة الوليد, مكتب شكاوى الوليد للإنسانية, مساعدات سكنية ومالية, تقديم طلب مساعدة الوليد, مساعدات الوليد بن طلال المالية, تقديم طلب مساعدة الوليد بن طلال 2026, رابط تسجيل الوليد بن طلال, طريقة التسجيل في مساعدات الوليد بن طلال, شروط مساعدات الوليد بن طلال, رقم الوليد بن طلال للمساعدات, بريد مؤسسة الوليد بن طلال, دعم مالي من الوليد بن طلال, مساعدات طبية الوليد بن طلال, مساعدات سكنية الوليد بن طلال, الاستعلام برقم الهوية مؤسسة الوليد, متابعة طلب مساعدة الوليد, شكوى لمؤسسة الوليد بن طلال, الوليد للإنسانية السعودية, تقرير السعودية 2026 مؤسسة الوليد, نحن شركاء في سعي الإنسانية, معاً من أجل الإنسان, مبادرات الوليد بن طلال الإنسانية",
+  siteKeywordsEn: "Alwaleed Philanthropies, Alwaleed bin Talal foundation aid, Alwaleed humanitarian assistance registration, track Alwaleed aid request, Alwaleed Philanthropies complaints office, financial and housing aid, how to apply for Alwaleed bin Talal aid, Alwaleed Philanthropies application portal 2026, Alwaleed Philanthropies eligibility requirements, check Alwaleed aid status by ID, Alwaleed Philanthropies housing grant, medical relief Alwaleed bin Talal, Alwaleed Philanthropies contact email, Saudi Arabia report 2026 Alwaleed Philanthropies, partners in humanity Alwaleed Philanthropies, together for humanity",
   siteDescription: "نحن شركاء في سعي الإنسانية لأجل عالم متكافئ الفرص معاً من أجل الإنسان - البوابة الإلكترونية لمؤسسة الوليد للإنسانية لتقديم الطلبات والاستعلام.",
   siteDescriptionEn: "Partners in humanity for a world of equal opportunity, together for humanity - Official portal of Alwaleed Philanthropies to submit aid requests and track applications."
 };
@@ -191,7 +187,8 @@ export default {
       const origin = url.origin;
       const urls = [
         `<url><loc>${origin}/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>`,
-        `<url><loc>${origin}/?lang=en</loc><changefreq>daily</changefreq><priority>0.95</priority></url>`
+        `<url><loc>${origin}/?lang=en</loc><changefreq>daily</changefreq><priority>0.95</priority></url>`,
+        `<url><loc>${origin}/posts.html</loc><changefreq>daily</changefreq><priority>0.90</priority></url>`
       ];
       for (const p of posts) {
         const postLoc = `${origin}${formatPublicPostPath(p.bloggerPath, p.slug, p.id)}`;
@@ -230,14 +227,20 @@ export default {
 
       if (slug || rawPath) {
         const cleanLookup = normalizePath(rawPath).replace(/^\/post(?=\/|$)/i, "") || "/";
-        const decodedSlug = decodeURIComponent(slug || "").trim();
+        let decodedSlug = "";
+        try {
+          decodedSlug = decodeURIComponent(slug || "").trim();
+        } catch {
+          decodedSlug = slug.trim();
+        }
+
         const found = posts.find(p => {
           const pPath = normalizePath(p.bloggerPath).replace(/^\/post(?=\/|$)/i, "") || "/";
           const pSlug = String(p.slug || "").trim();
           const pId = String(p.id || "").trim();
           return (
             (decodedSlug && (pSlug === decodedSlug || pId === decodedSlug || encodeURIComponent(pSlug) === slug)) ||
-            (rawPath && (pPath === cleanLookup || pPath === `${cleanLookup}.html` || pPath.endsWith(`/${decodedSlug}.html`)))
+            (rawPath && (pPath === cleanLookup || pPath === `${cleanLookup}.html` || (decodedSlug && pPath.endsWith(`/${decodedSlug}.html`))))
           );
         });
 
@@ -261,8 +264,8 @@ export default {
       if (kw) {
         const kwLower = kw.toLowerCase();
         filtered = posts.filter(p =>
-          (Array.isArray(p.keywords) && p.keywords.some(k => k.toLowerCase().includes(kwLower))) ||
-          (Array.isArray(p.keywordsEn) && p.keywordsEn.some(k => k.toLowerCase().includes(kwLower)))
+          (Array.isArray(p.keywords) && p.keywords.some(k => String(k).toLowerCase().includes(kwLower))) ||
+          (Array.isArray(p.keywordsEn) && p.keywordsEn.some(k => String(k).toLowerCase().includes(kwLower)))
         );
       }
       return jsonResponse({ posts: filtered });
@@ -414,4 +417,3 @@ export default {
     return env.ASSETS.fetch(request);
   }
 };
-```[cite: 22]

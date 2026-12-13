@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html dir="rtl" lang="ar">
 <head>
@@ -64,13 +63,27 @@ function sanitizeUrl(url) {
   return '';
 }
 
+function sanitizeArticleHtml(html) {
+  var temp = document.createElement('div');
+  temp.innerHTML = String(html || '');
+  temp.querySelectorAll('script, iframe, object, embed').forEach(function (el) { el.remove(); });
+  temp.querySelectorAll('*').forEach(function (el) {
+    Array.from(el.attributes).forEach(function (attr) {
+      if (attr.name.toLowerCase().startsWith('on')) {
+        el.removeAttribute(attr.name);
+      }
+    });
+  });
+  return temp.innerHTML;
+}
+
 function formatPostLink(rawPath, fallbackSlug) {
   var p = String(rawPath || '').trim().replace(/^https?:\/\/[^/]+/i, '');
-  var cleanSub = p.replace(/^\/?post\//i, '').replace(/^\/+/, '');
+  var cleanSub = p.replace(/^\/?post(?=\/|$)/i, '').replace(/^\/+/, '');
   if (cleanSub) {
     return '/post/' + cleanSub;
   }
-  return '/post.html?slug=' + encodeURIComponent(fallbackSlug || '');
+  return '/post.html?slug=' + encodeURIComponent(fallbackSlug || '1');
 }
 
 (async function () {
@@ -88,13 +101,25 @@ function formatPostLink(rawPath, fallbackSlug) {
   }
 
   var currentPath = window.location.pathname;
-  if (!pathParam && currentPath.startsWith('/post/') && currentPath.length > 6) {
-    pathParam = '/' + decodeURIComponent(currentPath.slice(6)).replace(/^\/+/, '');
+  if (!pathParam && /^\/post\//i.test(currentPath) && currentPath.length > 6) {
+    try {
+      pathParam = '/' + decodeURIComponent(currentPath.slice(6)).replace(/^\/+/, '');
+    } catch (e) {
+      pathParam = '/' + currentPath.slice(6).replace(/^\/+/, '');
+    }
     if (!slug) {
       slug = pathParam.split('/').pop().replace(/\.html$/i, '');
     }
-  } else if (!pathParam && currentPath.endsWith('.html') && !['/post.html', '/index.html', '/admin.html', '/posts.html'].includes(currentPath.toLowerCase())) {
-    pathParam = decodeURIComponent(currentPath);
+  } else if (
+    !pathParam &&
+    currentPath.endsWith('.html') &&
+    !['/post.html', '/index.html', '/admin.html', '/posts.html'].includes(currentPath.toLowerCase())
+  ) {
+    try {
+      pathParam = decodeURIComponent(currentPath);
+    } catch (e) {
+      pathParam = currentPath;
+    }
     if (!slug) {
       slug = pathParam.split('/').pop().replace(/\.html$/i, '');
     }
@@ -126,7 +151,7 @@ function formatPostLink(rawPath, fallbackSlug) {
 
     var title = isEn ? (post.titleEn || post.title) : post.title;
     var excerpt = isEn ? (post.excerptEn || post.excerpt) : post.excerpt;
-    var content = isEn ? (post.contentEn || post.content) : post.content;
+    var content = sanitizeArticleHtml(isEn ? (post.contentEn || post.content) : post.content);
     var kws = isEn && Array.isArray(post.keywordsEn) && post.keywordsEn.length ? post.keywordsEn : (post.keywords || []);
     var safeImg = sanitizeUrl(post.image);
     var postUrl = formatPostLink(post.bloggerPath, post.slug || post.id);
@@ -164,7 +189,8 @@ function formatPostLink(rawPath, fallbackSlug) {
         (isEn ? 'Related Articles' : 'شاهد أيضاً') +
         '</h3><div class="related-grid">' +
         related.map(function (r) {
-          var rUrl = formatPostLink(r.bloggerPath, r.slug || r.id) + (isEn ? '?lang=en' : '');
+          var baseUrl = formatPostLink(r.bloggerPath, r.slug || r.id);
+          var rUrl = baseUrl + (isEn ? (baseUrl.indexOf('?') !== -1 ? '&lang=en' : '?lang=en') : '');
           var rTitle = isEn ? (r.titleEn || r.title) : r.title;
           var rImg = sanitizeUrl(r.image);
           var imgTag = rImg ? '<div class="related-img-holder"><img src="' + escapeHtml(rImg) + '" alt="' + escapeHtml(rTitle) + '" loading="lazy"/></div>' : '';
