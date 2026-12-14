@@ -86,23 +86,28 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
   }, true);
 
   function buildPostUrl(post, isEn) {
-    var rawPath = String((post && post.bloggerPath) || '').trim();
-    rawPath = rawPath.replace(/^https?:\/\/[^/]+/i, '').trim();
-    var cleanSub = rawPath.replace(/^\/?post(\/|$)/i, '').replace(/^\/+/, '');
-
-    var url = '';
-    if (cleanSub) {
-      url = '/post/' + cleanSub;
-    } else {
-      var slug = encodeURIComponent(String((post && (post.slug || post.id)) || '1').trim());
-      url = '/post.html?slug=' + slug;
-    }
-
-    if (isEn) {
-      url += (url.indexOf('?') === -1 ? '?' : '&') + 'lang=en';
-    }
-    return url;
+  var rawPath = String((post && post.bloggerPath) || '').trim().replace(/^https?:\/\/[^/]+/i, '');
+  var cleanPath = rawPath.replace(/^\/?post(\/|$)/i, '/').replace(/\/+/g, '/');
+  if (cleanPath && !cleanPath.startsWith('/')) {
+    cleanPath = '/' + cleanPath;
   }
+
+  var slug = String((post && post.slug) || '').trim();
+  if (!slug && cleanPath) {
+    var parts = cleanPath.split('/').filter(Boolean);
+    slug = (parts[parts.length - 1] || '').replace(/\.html$/i, '');
+  }
+  if (!slug) {
+    slug = String((post && post.id) || '1').trim();
+  }
+
+  var query = [];
+  if (slug) query.push('slug=' + encodeURIComponent(slug));
+  if (cleanPath && cleanPath !== '/') query.push('path=' + encodeURIComponent(cleanPath));
+  if (isEn) query.push('lang=en');
+
+  return '/post.html' + (query.length ? '?' + query.join('&') : '');
+}
 
   async function loadPublicConfig() {
     try {
