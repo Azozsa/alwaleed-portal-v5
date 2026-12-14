@@ -44,13 +44,6 @@
       color: #102119;
       background: #fff;
     }
-    .archive-count-pill {
-      background: rgba(255, 255, 255, 0.18);
-      padding: 8px 14px;
-      border-radius: 99px;
-      font-size: 13px;
-      font-weight: 800;
-    }
     .archive-path-tag {
       display: inline-block;
       margin-top: 8px;
@@ -132,6 +125,7 @@
 <script>
 (function () {
   'use strict';
+
   var yearEl = document.getElementById('year');
   if (yearEl) yearEl.textContent = new Date().getFullYear();
 
@@ -150,15 +144,29 @@
     return d.innerHTML;
   }
 
+  function sanitizeUrl(url) {
+    var u = String(url || '').trim();
+    if (!u) return '';
+    if (/^https?:\/\//i.test(u) || u.startsWith('/')) return u;
+    return '';
+  }
+
   function resolveCustomPostUrl(post) {
     var raw = String((post && post.bloggerPath) || '').trim().replace(/^https?:\/\/[^/]+/i, '');
-    var cleanSub = raw.replace(/^\/?post\//i, '').replace(/^\/+/, '');
+    var cleanSub = raw.replace(/^\/?post(\/|$)/i, '').replace(/^\/+/, '');
+    var resolved = '';
+
     if (cleanSub) {
-      var u = '/post/' + cleanSub;
-      return u + (isEn ? '?lang=en' : '');
+      resolved = '/post/' + cleanSub;
+    } else {
+      var slug = encodeURIComponent(String((post && (post.slug || post.id)) || '1').trim());
+      resolved = '/post.html?slug=' + slug;
     }
-    var slug = encodeURIComponent((post && (post.slug || post.id)) || '1');
-    return '/post.html?slug=' + slug + (isEn ? '&lang=en' : '');
+
+    if (isEn) {
+      resolved += (resolved.indexOf('?') === -1 ? '?' : '&') + 'lang=en';
+    }
+    return resolved;
   }
 
   function applyFilter() {
@@ -200,7 +208,7 @@
       var excerpt = isEn ? (post.excerptEn || post.excerpt) : post.excerpt;
       var kws = isEn && Array.isArray(post.keywordsEn) && post.keywordsEn.length ? post.keywordsEn : (post.keywords || []);
       var url = resolveCustomPostUrl(post);
-      var imgUrl = post.image || fallbackImg;
+      var imgUrl = sanitizeUrl(post.image) || fallbackImg;
       var kwHtml = kws.slice(0, 3).map(function (k) {
         return '<a class="kw-badge" href="/posts.html?keyword=' + encodeURIComponent(k) + '">#' + escapeHtml(k) + '</a>';
       }).join('');
