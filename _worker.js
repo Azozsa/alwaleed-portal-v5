@@ -403,4 +403,3 @@ export default {
     return env.ASSETS.fetch(request);
   }
 };
-```[cite: 22]
