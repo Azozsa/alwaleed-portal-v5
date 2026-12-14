@@ -161,6 +161,31 @@ export default {
     const pathname = url.pathname;
     const isYemen = isYemenVisitor(request);
 
+    // خدمة ملفات إثبات ملكية Google Search Console مباشرة كملف ثابت (text/html)
+    // ضع ملف التحقق في جذر المشروع مثل: /google0c8c73ed3963060b.html
+    if (/^\/google[a-zA-Z0-9_-]+\.html$/i.test(pathname)) {
+      const assetRes = await env.ASSETS.fetch(request);
+      if (assetRes && assetRes.ok) {
+        const bodyText = await assetRes.text();
+        return new Response(bodyText, {
+          status: 200,
+          headers: {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "public, max-age=3600"
+          }
+        });
+      }
+      if (pathname === "/google0c8c73ed3963060b.html") {
+        return new Response("google-site-verification: google0c8c73ed3963060b.html", {
+          status: 200,
+          headers: {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "public, max-age=3600"
+          }
+        });
+      }
+    }
+
     if (pathname === "/admin.html" || pathname === "/admin") {
       const loginUrl = new URL("/admin.html", url.origin);
       const res = await env.ASSETS.fetch(new Request(loginUrl.toString(), request));
