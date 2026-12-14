@@ -1,14 +1,3 @@
-```[cite: 18]
-
-### 3. ملف `_worker.js`
-```javascript
-/**
- * Cloudflare Pages / Workers Full Backend (_worker.js) - v5.2
- * - يخدم /post و /post/2026/06/blog-post_47.html عبر post.html
- * - يطابق /api/posts مع /post/... و /2026/... ويُرجع أحدث منشور عند عدم وجود مطابقة
- * - يدعم الاستيراد الدفعي لملفات بلوجر XML / Atom بدون تكرار
- * - يخدم الأيقونات (/favicon.ico, /favicon.png) مع بديل SVG مضمون
- */
 
 const DEFAULT_SETTINGS = {
   whatsappNumber: "966543373564",
