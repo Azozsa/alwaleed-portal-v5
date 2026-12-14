@@ -89,15 +89,24 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
     }
   }, true);
 
-  function buildPostUrl(post, isEn) {
-    var rawPath = String((post && post.bloggerPath) || '').trim().replace(/^https?:\/\/[^/]+/i, '');
-    var cleanSub = rawPath.replace(/^\/?post\//i, '').replace(/^\/+/, '');
-    var baseUrl = cleanSub
-      ? ('/post/' + cleanSub)
-      : ('/post.html?slug=' + encodeURIComponent((post && (post.slug || post.id)) || '1'));
-    if (!isEn) return baseUrl;
-    return baseUrl + (baseUrl.indexOf('?') !== -1 ? '&lang=en' : '?lang=en');
+function buildPostUrl(post, isEn) {
+  var rawPath = String((post && post.bloggerPath) || '').trim();
+  rawPath = rawPath.replace(/^https?:\/\/[^/]+/i, '').trim();
+  var cleanSub = rawPath.replace(/^\/?post(\/|$)/i, '').replace(/^\/+/, '');
+
+  var url = '';
+  if (cleanSub) {
+    url = '/post/' + cleanSub;
+  } else {
+    var slug = encodeURIComponent((post && (post.slug || post.id)) || '1');
+    url = '/post.html?slug=' + slug;
   }
+
+  if (isEn) {
+    url += (url.indexOf('?') === -1 ? '?' : '&') + 'lang=en';
+  }
+  return url;
+}
 
   // جلب الإعدادات وحالة الـ IP من Cloudflare Worker
   async function loadPublicConfig() {
