@@ -1,3 +1,4 @@
+// التقاط impressionId من رابط الصفحة وتخزينه
 function getQueryParam(param) {
   var urlParams = new URLSearchParams(window.location.search);
   return urlParams.get(param);
@@ -10,14 +11,11 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
   var SUPABASE_URL = 'https://bmgqejwpxklxacxjaodj.supabase.co';
   var SUPABASE_KEY = 'sb_publishable_AL23kOXBSECrUoteo-_Slg_n8BEhssb';
 
+  // إعدادات ديناميكية تُجلب من Cloudflare Worker
   var SITE_CONFIG = {
     isYemenIP: false,
     whatsappNumber: '',
     defaultWhatsappMsg: 'مرحباً، أريد الاستفسار',
-    siteKeywords: '',
-    siteKeywordsEn: '',
-    siteDescription: '',
-    siteDescriptionEn: '',
     loaded: false
   };
 
@@ -34,22 +32,7 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
     return String(value == null ? '' : value).trim().toLowerCase();
   }
 
-  function formatDisplayRequestId(rawId) {
-    var num = Number(rawId);
-    if (!isNaN(num) && num > 0) {
-      return String(num + 1000);
-    }
-    return String(rawId || '-');
-  }
-
-  function parseSearchRequestId(inputVal) {
-    var num = Number(inputVal);
-    if (!isNaN(num) && num > 1000) {
-      return [String(num - 1000), String(num)];
-    }
-    return [String(inputVal)];
-  }
-
+  // التحقق الصارم من اليمن (سواء عبر Cloudflare IP أو الجنسية أو مفتاح الدولة 967)
   function isYemenRestricted(nationalityValue, phoneCode) {
     if (SITE_CONFIG.isYemenIP === true) return true;
     var nat = normalize(nationalityValue);
@@ -68,6 +51,7 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
     return false;
   }
 
+  // تحديث أزرار الواتساب الثابتة في الموقع حسب الدولة والـ IP
   function enforceWhatsappVisibility() {
     var blocked = isYemenRestricted();
     var waElements = document.querySelectorAll('[data-wa-dynamic]');
@@ -89,6 +73,7 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
     }
   }
 
+  // منع أي محاولة نقر على رابط واتساب إذا كان محظوراً لليمنيين
   document.addEventListener('click', function (e) {
     var link = e.target.closest('a');
     if (link && link.href && (link.href.indexOf('wa.me') !== -1 || link.href.indexOf('whatsapp.com') !== -1)) {
@@ -100,6 +85,7 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
     }
   }, true);
 
+  // جلب الإعدادات وحالة الـ IP من Cloudflare Worker
   async function loadPublicConfig() {
     try {
       var res = await fetch('/api/public-config');
@@ -108,11 +94,12 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
         SITE_CONFIG.isYemenIP = Boolean(data.isYemenIP);
         SITE_CONFIG.whatsappNumber = data.isYemenIP ? '' : (data.whatsappNumber || '');
         SITE_CONFIG.defaultWhatsappMsg = data.defaultWhatsappMsg || SITE_CONFIG.defaultWhatsappMsg;
+        SITE_CONFIG.loaded = true;
+
         SITE_CONFIG.siteKeywords = data.siteKeywords || '';
         SITE_CONFIG.siteKeywordsEn = data.siteKeywordsEn || '';
         SITE_CONFIG.siteDescription = data.siteDescription || '';
         SITE_CONFIG.siteDescriptionEn = data.siteDescriptionEn || '';
-        SITE_CONFIG.loaded = true;
         applySeoByLanguage(currentLang);
       }
     } catch (e) {
@@ -121,16 +108,7 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
     enforceWhatsappVisibility();
   }
 
-  function buildPostLink(post, isEn) {
-    var rawPath = String(post.bloggerPath || '').trim().replace(/^https?:\/\/[^/]+/i, '');
-    var cleanSub = rawPath.replace(/^\/?post(?=\/|$)/i, '').replace(/^\/+/, '');
-    var baseUrl = cleanSub
-      ? ('/post/' + cleanSub)
-      : ('/post.html?slug=' + encodeURIComponent(post.slug || post.id || '1'));
-    if (!isEn) return baseUrl;
-    return baseUrl + (baseUrl.indexOf('?') !== -1 ? '&lang=en' : '?lang=en');
-  }
-
+  // جلب المنشورات من Cloudflare KV وعرضها في الصفحة الرئيسية (بحد أقصى 10 مقالات)
   async function loadHomePosts() {
     var grid = document.getElementById('dynamicPostsGrid');
     if (!grid) return;
@@ -155,12 +133,19 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
         return;
       }
 
-      var isEn = currentLang === 'en';
       grid.innerHTML = posts.slice(0, 10).map(function (post) {
+        var isEn = currentLang === 'en';
         var postTitle = isEn ? (post.titleEn || post.title) : post.title;
         var postExcerpt = isEn ? (post.excerptEn || post.excerpt) : post.excerpt;
         var postKws = isEn && Array.isArray(post.keywordsEn) && post.keywordsEn.length ? post.keywordsEn : (post.keywords || []);
-        var postUrl = buildPostLink(post, isEn);
+
+        var rawPath = (post.bloggerPath || '').trim().replace(/^https?:\/\/[^/]+/i, '');
+        var cleanSub = rawPath.replace(/^\/?post\//i, '').replace(/^\/+/, '');
+        var postBaseUrl = cleanSub
+          ? ('/post/' + cleanSub)
+          : ('/post.html?slug=' + encodeURIComponent(post.slug || post.id || ''));
+        var postUrl = postBaseUrl + (isEn ? (postBaseUrl.indexOf('?') !== -1 ? '&lang=en' : '?lang=en') : '');
+
         var imgUrl = post.image || 'https://blogger.googleusercontent.com/img/a/AVvXsEjyEGvgT5cigfGWRod-XU48WUUD52gahYfUFljHkXFktKsO_Z5tmZVDLaBXaHzKtBHdtVksWW-tedjvnk6U8FRlNFRv-DmtlWN50e5ttSxNYibR-e1G68ix5ZJbjUM_zRZ7siPxdXw664tKVaJi55oJZUU_FH8h0QGdpm4akw9SuEODBWRrJLhFC97ruI6g';
         var kwHtml = postKws.slice(0, 3).map(function (k) {
           return '<a class="kw-badge" href="/?keyword=' + encodeURIComponent(k) + (isEn ? '&lang=en' : '') + '">#' + escapeHtml(k) + '</a>';
@@ -192,6 +177,7 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
     }
   }
 
+  // تبديل اللغة
   window.toggleLangPopover = function (e) {
     e.stopPropagation();
     var pop = document.getElementById('languagesPopover');
@@ -275,6 +261,7 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
     var yearEl = document.getElementById('year');
     if (yearEl) yearEl.textContent = new Date().getFullYear();
 
+    // القائمة في الجوال
     var menuBtn = document.getElementById('mobileMenuBtn');
     var siteNav = document.getElementById('siteNav');
     if (menuBtn && siteNav) {
@@ -293,6 +280,7 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
     await loadPublicConfig();
     await loadHomePosts();
 
+    // تهيئة Supabase لنموذج تقديم الطلب والاستعلام (نفس قاعدة البيانات السابقة)
     var unifiedForm = document.getElementById('unifiedForm');
     if (!unifiedForm || typeof window.supabase === 'undefined') return;
 
@@ -397,6 +385,7 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
     mainBtnApply.addEventListener('click', function () { switchMainTab('apply', false); });
     mainBtnSearch.addEventListener('click', function () { switchMainTab('search', false); });
 
+    // إرسال الطلب إلى قاعدة بيانات Supabase
     unifiedForm.addEventListener('submit', async function (e) {
       e.preventDefault();
       var reqType = $('requestType').value;
@@ -463,18 +452,18 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
         if (checkResult.data && checkResult.data.length > 0) {
           submitBtn.disabled = false;
           submitBtn.textContent = 'إرسال البيانات والتسجيل في النظام';
-          var existingDisplayId = formatDisplayRequestId(checkResult.data[0].id);
+          var existingId = String(checkResult.data[0].id);
 
           statusDiv.innerHTML =
             '<div class="alert-warning-box">' +
             'عذراً، هذا الرقم مسجل مسبقاً في النظام.<br>' +
-            '<span class="ref-number">' + escapeHtml(existingDisplayId) + '</span>' +
+            '<span class="ref-number">' + escapeHtml(existingId) + '</span>' +
             '<button class="small-action" id="goExistingSearch" type="button">الانتقال إلى الاستعلام</button>' +
             '</div>';
 
           $('goExistingSearch').addEventListener('click', function () {
             switchMainTab('search', false);
-            searchInput.value = existingDisplayId;
+            searchInput.value = existingId;
             searchClient();
           });
           return;
@@ -493,20 +482,20 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
           fetch(postbackUrl, { mode: 'no-cors' }).catch(function () {});
         }
 
-        var displayRequestId = formatDisplayRequestId(insertResult.data.id);
+        var requestId = String(insertResult.data.id);
         submitBtn.disabled = false;
         submitBtn.textContent = 'إرسال البيانات والتسجيل في النظام';
 
         statusDiv.innerHTML =
           '<div class="success-box">' +
           '<strong>تم رفع طلبك بنجاح</strong><br>' +
-          'رقم طلبك:<br><span class="ref-number">' + escapeHtml(displayRequestId) + '</span><br>' +
+          'رقم طلبك:<br><span class="ref-number">' + escapeHtml(requestId) + '</span><br>' +
           'سيتم نقلك تلقائياً إلى الاستعلام عن الطلب.' +
           '</div>';
 
         setTimeout(function () {
           switchMainTab('search', true);
-          searchInput.value = displayRequestId;
+          searchInput.value = requestId;
           searchClient();
         }, 1600);
       } catch (err) {
@@ -525,7 +514,7 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
       var parts = [
         'مرحباً، أريد متابعة طلبي المسجل عبر المؤسسة.',
         '',
-        'رقم الطلب: ' + formatDisplayRequestId(item.id),
+        'رقم الطلب: ' + (item.id != null ? item.id : '-'),
         'الاسم: ' + (item.fullName || '-'),
         'رقم الهوية: ' + (item.nationalId || '-'),
         'الجنسية: ' + (item.nationality || '-'),
@@ -547,7 +536,7 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
       var blocked = isYemenRestricted(item.nationality, item.whatsapp ? String(item.whatsapp).slice(0, 3) : '') || !SITE_CONFIG.whatsappNumber;
 
       var html = '<div class="result-card">';
-      html += '<div class="result-item"><span>رقم الطلب:</span><strong>' + escapeHtml(formatDisplayRequestId(item.id)) + '</strong></div>';
+      html += '<div class="result-item"><span>رقم الطلب:</span><strong>' + (item.id != null ? (Number(item.id) + 1000) : '-') + '</strong></div>';
       html += '<div class="result-item"><span>نوع الخدمة:</span><strong>' + escapeHtml(item.requestType || 'غير محدد') + '</strong></div>';
       html += '<div class="result-item"><span>حالة الطلب:</span><span class="status-badge">' + escapeHtml(item.status || 'قيد الانتظار') + '</span></div>';
       html += '<div class="result-item"><span>الاسم الكامل:</span><span>' + escapeHtml(item.fullName || '-') + '</span></div>';
@@ -624,8 +613,7 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
       try {
         var data = [];
         if (/^\d+$/.test(input)) {
-          var candidateIds = parseSearchRequestId(input);
-          var byId = await supabaseClient.from('clients').select('*').in('id', candidateIds).limit(10);
+          var byId = await supabaseClient.from('clients').select('*').eq('id', input).limit(10);
           if (!byId.error && byId.data && byId.data.length) {
             data = byId.data;
           } else {

@@ -3,586 +3,451 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
-  <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet" />
-  <title>لوحة التحكم الإدارية - مؤسسة الوليد للإنسانية</title>
+  <meta name="robots" content="noindex, nofollow" />
   <link rel="icon" type="image/png" sizes="512x512" href="/favicon.png" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
   <link rel="shortcut icon" href="/favicon.ico" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
-  <link href="/css/style.css" rel="stylesheet" />
+  <title>لوحة إدارة الموقع والمنشورات</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    .admin-wrap { max-width: 1120px; margin: 30px auto; padding: 0 16px; }
-    .admin-card { background: #fff; border: 1px solid #dce8e1; border-radius: 16px; padding: 24px; margin-bottom: 24px; box-shadow: 0 8px 24px rgba(0,86,54,0.06); }
-    .admin-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
-    .admin-full { grid-column: 1 / -1; }
-    .admin-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
-    .admin-field label { font-weight: 700; font-size: 14px; color: #102119; }
-    .admin-field input, .admin-field textarea, .admin-field select { padding: 11px 13px; border: 1px solid #cfdcd4; border-radius: 10px; font-family: inherit; font-size: 14px; color: #102119; background: #fff; }
-    .admin-btn { background: #007a4d; color: #fff; border: none; padding: 11px 20px; border-radius: 10px; font-weight: 700; cursor: pointer; font-family: inherit; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
-    .admin-btn.secondary { background: #eef4f0; color: #005636; }
-    .admin-btn.danger { background: #dc2626; color: #fff; }
-    .posts-table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 13px; }
-    .posts-table th, .posts-table td { border: 1px solid #e2ece6; padding: 10px; text-align: right; vertical-align: top; }
-    .posts-table th { background: #f3f8f5; font-weight: 800; color: #005636; }
-    .status-banner { padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-weight: 700; font-size: 14px; }
-    .status-ok { background: #dcfce7; color: #166534; }
-    .status-warn { background: #fef3c7; color: #92400e; }
-    .status-err { background: #fee2e2; color: #991b1b; }
-    .import-box { background: #f8fbf9; border: 2px dashed #9ecbb6; border-radius: 14px; padding: 18px; margin-top: 12px; }
-    @media (max-width: 768px) { .admin-grid { grid-template-columns: 1fr; } }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+    body { background: #f6f9f7; color: #102119; direction: rtl; padding: 20px; }
+    .container { max-width: 1100px; margin: 0 auto; }
+    .card { background: #fff; border: 1px solid #dce8e1; border-radius: 18px; padding: 25px; box-shadow: 0 6px 24px rgba(0,86,54,0.06); margin-bottom: 24px; }
+    h1, h2 { color: #005636; margin-bottom: 14px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-weight: 700; margin-bottom: 6px; font-size: 14px; }
+    input, textarea { width: 100%; padding: 11px 13px; border: 1.5px solid #cfdcd4; border-radius: 10px; font-size: 14px; }
+    textarea { min-height: 120px; resize: vertical; }
+    .btn { background: #007a4d; color: #fff; border: none; padding: 12px 22px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 15px; }
+    .btn:hover { background: #005636; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-danger { background: #dc2626; padding: 7px 13px; font-size: 13px; }
+    .btn-edit { background: #0284c7; padding: 7px 13px; font-size: 13px; }
+    .post-row { display: flex; justify-content: space-between; align-items: center; gap: 15px; padding: 14px; border: 1px solid #dce8e1; border-radius: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+    .badge { background: #fef3c7; color: #92400e; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; }
+    @media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } }
   </style>
 </head>
-<body class="rtl">
+<body>
 
-<header class="site-header">
-  <div class="header-container">
-    <div class="logo-area">
-      <a href="/" title="الرئيسية">
-        <img alt="مؤسسة الوليد للإنسانية" class="site-logo-img" src="https://blogger.googleusercontent.com/img/a/AVvXsEh-czdGN7vs1DqcaZOtnwGRGAiuiaDb0HW0e5jqI10nne64N7X_WaNfVF1JJn4xFxJMVMengYrMcNCc64-Pq6XUD-wGlyY1tflZNbVXe4MkLPOjpmenk-3fijrTJo12qb-KlodfLK0WncJArCOJJIxFuChwVwwg-hq9e-e1mAhK1ftWsRkSJ9wE3EfeTUI=s174" />
-      </a>
+<div class="container">
+  <div class="card" id="loginCard" style="max-width:440px;margin:60px auto;text-align:center;">
+    <h1>لوحة تحكم الموقع</h1>
+    <p style="color:#4a5d54;margin-bottom:20px;font-size:14px;">أدخل كلمة مرور الإدارة المضبوطة في إعدادات Cloudflare للتحكم بالمنشورات والإعدادات</p>
+    <div class="form-group">
+      <input id="adminPassInput" placeholder="أدخل كلمة مرور الإدارة" type="password" />
     </div>
-    <nav class="site-nav">
-      <ul class="nav-links">
-        <li><a href="/">العودة للموقع</a></li>
-        <li><a href="/posts.html">جميع المنشورات</a></li>
-        <li><a href="/#apply">بوابة الطلبات</a></li>
-      </ul>
-    </nav>
-  </div>
-</header>
-
-<div class="admin-wrap">
-  <div class="admin-card" id="loginCard">
-    <h1 style="font-size:22px;margin-bottom:8px;">تسجيل الدخول إلى لوحة الإدارة</h1>
-    <p style="color:#4a5d54;font-size:14px;margin-bottom:16px;">أدخل كلمة مرور الإدارة المطابقة لمتغير البيئة <code>ADMIN_PASSWORD</code> في Cloudflare Worker.</p>
-    <div class="admin-field">
-      <label for="adminPasswordInput">كلمة مرور الإدارة</label>
-      <input id="adminPasswordInput" placeholder="أدخل كلمة المرور" type="password" />
-    </div>
-    <button class="admin-btn" id="loginBtn" type="button">دخول</button>
-    <div id="loginMsg" style="margin-top:12px;"></div>
+    <button class="btn" id="loginBtn" style="width:100%;">دخول اللوحة</button>
+    <p id="loginMsg" style="color:#dc2626;margin-top:12px;font-size:14px;"></p>
   </div>
 
-  <div id="dashboardArea" style="display:none;">
-    <div id="kvStatusBanner"></div>
-
-    <div class="admin-card">
-      <h2 style="font-size:20px;margin-bottom:14px;">إعدادات الواتساب والـ SEO للموقع (عربي / إنجليزي)</h2>
-      <form id="settingsForm">
-        <div class="admin-grid">
-          <div class="admin-field">
-            <label for="whatsappNumber">رقم الواتساب (بالصيغة الدولية بدون +)</label>
-            <input id="whatsappNumber" placeholder="966543373564" type="text" />
-          </div>
-          <div class="admin-field">
-            <label for="defaultWhatsappMsg">رسالة الواتساب الافتراضية</label>
-            <input id="defaultWhatsappMsg" type="text" />
-          </div>
-          <div class="admin-field">
-            <label for="siteName">اسم الموقع (عربي)</label>
-            <input id="siteName" type="text" />
-          </div>
-          <div class="admin-field">
-            <label for="siteNameEn">اسم الموقع (إنجليزي)</label>
-            <input id="siteNameEn" type="text" />
-          </div>
-          <div class="admin-field admin-full">
-            <label for="siteKeywords">الكلمات المفتاحية SEO (عربي - مفصولة بفاصلة)</label>
-            <textarea id="siteKeywords" rows="3"></textarea>
-          </div>
-          <div class="admin-field admin-full">
-            <label for="siteKeywordsEn">الكلمات المفتاحية SEO (إنجليزي - مفصولة بفاصلة)</label>
-            <textarea id="siteKeywordsEn" rows="2"></textarea>
-          </div>
-          <div class="admin-field admin-full">
-            <label for="siteDescription">وصف الموقع التعريفي Meta Description (عربي)</label>
-            <textarea id="siteDescription" rows="2"></textarea>
-          </div>
-          <div class="admin-field admin-full">
-            <label for="siteDescriptionEn">وصف الموقع التعريفي Meta Description (إنجليزي)</label>
-            <textarea id="siteDescriptionEn" rows="2"></textarea>
-          </div>
-        </div>
-        <button class="admin-btn" type="submit">حفظ الإعدادات</button>
-        <span id="settingsMsg" style="margin-right:12px;font-weight:700;"></span>
-      </form>
-    </div>
-
-    <div class="admin-card">
-      <h2 style="font-size:20px;margin-bottom:8px;">استيراد مقالات بلوجر دفعة واحدة (XML / Atom)</h2>
-      <p style="color:#4a5d54;font-size:14px;">ارفع ملف النسخة الاحتياطية لمدونة بلوجر (<code>.xml</code>) ليتم استخراج المقالات وحفظ مساراتها الأصلية تلقائياً في <code>SITE_KV</code> دون تكرار.</p>
-      <div class="import-box">
-        <div class="admin-grid">
-          <div class="admin-field">
-            <label for="bloggerXmlFile">اختيار ملف بلوجر (.xml)</label>
-            <input accept=".xml,text/xml,application/xml" id="bloggerXmlFile" type="file" />
-          </div>
-          <div class="admin-field">
-            <label for="bulkDefaultKeywords">كلمات مفتاحية افتراضية للمقالات المستوردة (اختياري)</label>
-            <input id="bulkDefaultKeywords" placeholder="مؤسسة الوليد بن طلال الإنسانية, مساعدات إنسانية" type="text" />
-          </div>
-        </div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-          <button class="admin-btn" id="parseAndImportXmlBtn" type="button">استيراد وحفظ المقالات في KV</button>
-          <span id="importXmlSummary" style="font-weight:700;color:#005636;"></span>
-        </div>
-        <div id="importXmlLog" style="margin-top:12px;font-size:13px;"></div>
+  <div id="dashboard" style="display:none;">
+    <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+      <div>
+        <h1 style="margin:0;">لوحة إدارة الموقع (Cloudflare KV)</h1>
+        <span id="kvStatusBadge" class="badge">جاري الفحص...</span>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <a class="btn" href="/" style="text-decoration:none;background:#102119;" target="_blank">معاينة الموقع</a>
+        <a class="btn" href="/sitemap.xml" style="text-decoration:none;background:#0284c7;" target="_blank">خريطة Sitemap</a>
       </div>
     </div>
 
-    <div class="admin-card">
-      <h2 style="font-size:20px;margin-bottom:14px;">إضافة أو تعديل مقال (عربي + إنجليزي)</h2>
-      <form id="postForm">
-        <input id="postId" type="hidden" />
-        <div class="admin-grid">
-          <div class="admin-field">
-            <label for="postTitle">عنوان المقال (عربي) *</label>
-            <input id="postTitle" required type="text" />
-          </div>
-          <div class="admin-field">
-            <label for="postTitleEn">عنوان المقال (إنجليزي)</label>
-            <input id="postTitleEn" type="text" />
-          </div>
-          <div class="admin-field">
-            <label for="postSlug">الرابط المختصر Slug</label>
-            <input id="postSlug" placeholder="alwaleed-housing-aid-2026" type="text" />
-          </div>
-          <div class="admin-field">
-            <label for="postBloggerPath">مسار الرابط المخصص (مثال: /2026/06/blog-post_47.html)</label>
-            <input id="postBloggerPath" dir="ltr" placeholder="/2026/06/blog-post_47.html" type="text" />
-          </div>
-          <div class="admin-field">
-            <label for="postImage">رابط صورة المقال</label>
-            <input id="postImage" placeholder="https://..." type="url" />
-          </div>
-          <div class="admin-field">
-            <label for="postDate">تاريخ النشر</label>
-            <input id="postDate" type="date" />
-          </div>
-          <div class="admin-field">
-            <label for="postKeywords">الكلمات المفتاحية للمقال (عربي - مفصولة بفاصلة)</label>
-            <input id="postKeywords" placeholder="مساعدة الوليد بن طلال للمحتاجين, مساعدات سكنية" type="text" />
-          </div>
-          <div class="admin-field">
-            <label for="postKeywordsEn">الكلمات المفتاحية للمقال (إنجليزي - مفصولة بفاصلة)</label>
-            <input id="postKeywordsEn" placeholder="Alwaleed Philanthropies, housing aid" type="text" />
-          </div>
-          <div class="admin-field admin-full">
-            <label for="postExcerpt">ملخص المقال (عربي) *</label>
-            <textarea id="postExcerpt" required rows="2"></textarea>
-          </div>
-          <div class="admin-field admin-full">
-            <label for="postExcerptEn">ملخص المقال (إنجليزي)</label>
-            <textarea id="postExcerptEn" rows="2"></textarea>
-          </div>
-          <div class="admin-field admin-full">
-            <label for="postContent">محتوى المقال الكامل HTML (عربي) *</label>
-            <textarea id="postContent" required rows="5"></textarea>
-          </div>
-          <div class="admin-field admin-full">
-            <label for="postContentEn">محتوى المقال الكامل HTML (إنجليزي)</label>
-            <textarea id="postContentEn" rows="5"></textarea>
-          </div>
+    <!-- 1. إعدادات الواتساب والسيو -->
+    <div class="card">
+      <h2>1. إعدادات رقم الواتساب والكلمات المفتاحية (عربي وإنجليزي)</h2>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>رقم الواتساب الدولي (بدون + أو أصفار بادئة)</label>
+          <input id="setWhatsapp" placeholder="966543373564" type="text" />
         </div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-          <button class="admin-btn" type="submit">نشر / حفظ المقال</button>
-          <button class="admin-btn secondary" id="resetPostBtn" type="button">تفريغ النموذج</button>
-          <span id="postMsg" style="font-weight:700;"></span>
+        <div class="form-group">
+          <label>رسالة الواتساب الافتراضية</label>
+          <input id="setWaMsg" placeholder="مرحباً، أريد التواصل مع مكتب الشكاوى" type="text" />
         </div>
-      </form>
+      </div>
+      <div class="form-group">
+        <label>الكلمات المفتاحية العربية للموقع (افصل بينها بفاصلة)</label>
+        <input id="setKeywords" type="text" />
+      </div>
+      <div class="form-group">
+        <label>English SEO Keywords for Google Indexing (comma separated)</label>
+        <input dir="ltr" id="setKeywordsEn" type="text" />
+      </div>
+      <div class="form-group">
+        <label>الوصف التعريفي العربي (Meta Description)</label>
+        <input id="setDescription" type="text" />
+      </div>
+      <div class="form-group">
+        <label>English Meta Description</label>
+        <input dir="ltr" id="setDescriptionEn" type="text" />
+      </div>
+      <button class="btn" id="saveSettingsBtn">حفظ الإعدادات وتحديث الموقع فوراً</button>
+      <span id="settingsMsg" style="margin-right:12px;font-weight:700;color:#007a4d;"></span>
     </div>
 
-    <div class="admin-card">
-      <h2 style="font-size:20px;margin-bottom:10px;">المقالات المنشورة (<span id="postsCountLabel">0</span>)</h2>
-      <div style="overflow-x:auto;">
-        <table class="posts-table">
-          <thead>
-            <tr>
-              <th>العنوان</th>
-              <th>الرابط المخصص</th>
-              <th>التاريخ</th>
-              <th>إجراءات</th>
-            </tr>
-          </thead>
-          <tbody id="postsTableBody"></tbody>
-        </table>
+    <!-- 2. نشر أو تعديل مقال -->
+    <div class="card">
+      <h2 id="formHeading">2. نشر مقال جديد (عربي + إنجليزي + رابط بلوجر القديم)</h2>
+      <input id="postId" type="hidden" value="" />
+      <div class="grid-2">
+        <div class="form-group">
+          <label>عنوان المقال (عربي) *</label>
+          <input id="postTitle" type="text" />
+        </div>
+        <div class="form-group">
+          <label>Article Title (English)</label>
+          <input dir="ltr" id="postTitleEn" type="text" />
+        </div>
       </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>مسار رابط بلوجر القديم</label>
+          <input dir="ltr" id="postBloggerPath" placeholder="/2026/05/post-name.html" type="text" />
+        </div>
+        <div class="form-group">
+          <label>رابط الصورة البارزة للمقال</label>
+          <input dir="ltr" id="postImage" placeholder="https://..." type="text" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>الكلمات المفتاحية (عربي - مفصولة بفاصلة)</label>
+          <input id="postKeywords" type="text" />
+        </div>
+        <div class="form-group">
+          <label>English Keywords (comma separated)</label>
+          <input dir="ltr" id="postKeywordsEn" type="text" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>وصف مختصر (عربي)</label>
+          <input id="postExcerpt" type="text" />
+        </div>
+        <div class="form-group">
+          <label>English Excerpt</label>
+          <input dir="ltr" id="postExcerptEn" type="text" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label>محتوى المقال (عربي - يدعم HTML)</label>
+          <textarea id="postContent"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Article Content (English - supports HTML)</label>
+          <textarea dir="ltr" id="postContentEn"></textarea>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn" id="savePostBtn">نشر / حفظ المقال</button>
+        <button class="btn" id="resetPostBtn" style="background:#64748b;" type="button">إلغاء التعديل / مقال جديد</button>
+      </div>
+      <p id="postMsg" style="margin-top:10px;font-weight:700;color:#007a4d;"></p>
+    </div>
+
+    <!-- 3. استيراد منشورات بلوجر XML دفعة واحدة -->
+    <div class="card">
+      <h2>3. نقل منشورات بلوجر دفعة واحدة (XML)</h2>
+      <p style="font-size:13px;color:#4a5d54;margin-bottom:12px;">ارفع ملف النسخة الاحتياطية المستخرج من بلوجر (<strong>Settings → Back up content</strong>) وسيتم استيراد جميع المقالات المنشورة مع الحفاظ على روابطها القديمة وتجنب التكرار.</p>
+      <div class="form-group">
+       <input accept=".xml,.atom,text/xml,application/atom+xml" id="bloggerXmlFile" type="file" />
+      </div>
+      <button class="btn" id="importXmlBtn" style="background:#0284c7;" type="button">استيراد ونشر جميع منشورات بلوجر الآن</button>
+      <p id="xmlImportMsg" style="margin-top:10px;font-weight:700;color:#007a4d;"></p>
+    </div>
+
+    <!-- 4. قائمة المنشورات -->
+    <div class="card">
+      <h2>4. المنشورات المنشورة حالياً (<span id="postsCount">0</span>)</h2>
+      <div id="postsList"></div>
     </div>
   </div>
 </div>
 
 <script>
-(function () {
-  var adminPassword = '';
-  var currentPosts = [];
-  var $ = function (id) { return document.getElementById(id); };
+var adminPassword = '';
+var currentPosts = [];
 
-  function escapeHtml(v) {
-    var d = document.createElement('div');
-    d.textContent = v == null ? '' : String(v);
-    return d.innerHTML;
+function escapeHtml(v) {
+  var d = document.createElement('div');
+  d.textContent = v == null ? '' : String(v);
+  return d.innerHTML;
+}
+
+async function doLogin() {
+  adminPassword = document.getElementById('adminPassInput').value.trim();
+  if (!adminPassword) return;
+  var res = await fetch('/api/admin/login', {
+    method: 'POST',
+    headers: { 'X-Admin-Password': adminPassword }
+  });
+  var data = await res.json();
+  if (!res.ok) {
+    document.getElementById('loginMsg').textContent = data.error || 'خطأ في الدخول';
+    return;
+  }
+  document.getElementById('loginCard').style.display = 'none';
+  document.getElementById('dashboard').style.display = 'block';
+
+  var badge = document.getElementById('kvStatusBadge');
+  if (data.kvConnected) {
+    badge.textContent = 'متصل بـ Cloudflare KV بنجاح (الحفظ الدائم مفعل)';
+    badge.style.background = '#d1fae5';
+    badge.style.color = '#065f46';
+  } else {
+    badge.textContent = 'تنبيه: يرجى ربط KV Namespace باسم SITE_KV في إعدادات Cloudflare لحفظ التعديلات';
   }
 
-  function sanitizeUrl(url) {
-    var u = String(url || '').trim();
-    if (!u) return '';
-    if (/^https?:\/\//i.test(u) || u.startsWith('/')) return u;
-    return '';
+  fillSettings(data.settings);
+  renderPostsList(data.posts || []);
+}
+
+document.getElementById('loginBtn').addEventListener('click', doLogin);
+document.getElementById('adminPassInput').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') doLogin();
+});
+
+function fillSettings(s) {
+  if (!s) return;
+  document.getElementById('setWhatsapp').value = s.whatsappNumber || '';
+  document.getElementById('setWaMsg').value = s.defaultWhatsappMsg || '';
+  document.getElementById('setKeywords').value = s.siteKeywords || '';
+  document.getElementById('setKeywordsEn').value = s.siteKeywordsEn || '';
+  document.getElementById('setDescription').value = s.siteDescription || '';
+  document.getElementById('setDescriptionEn').value = s.siteDescriptionEn || '';
+}
+
+document.getElementById('saveSettingsBtn').addEventListener('click', async function () {
+  var payload = {
+    whatsappNumber: document.getElementById('setWhatsapp').value,
+    defaultWhatsappMsg: document.getElementById('setWaMsg').value,
+    siteKeywords: document.getElementById('setKeywords').value,
+    siteKeywordsEn: document.getElementById('setKeywordsEn').value,
+    siteDescription: document.getElementById('setDescription').value,
+    siteDescriptionEn: document.getElementById('setDescriptionEn').value
+  };
+  var res = await fetch('/api/admin/settings', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Admin-Password': adminPassword },
+    body: JSON.stringify(payload)
+  });
+  var data = await res.json();
+  var msg = document.getElementById('settingsMsg');
+  if (res.ok) {
+    msg.style.color = '#007a4d';
+    msg.textContent = 'تم حفظ الإعدادات وتحديث الموقع فوراً!';
+  } else {
+    msg.style.color = '#dc2626';
+    msg.textContent = data.error || 'فشل الحفظ';
+  }
+});
+
+function renderPostsList(posts) {
+  currentPosts = posts;
+  document.getElementById('postsCount').textContent = posts.length;
+  var list = document.getElementById('postsList');
+  if (!posts.length) {
+    list.innerHTML = '<p style="color:#4a5d54;">لا توجد منشورات بعد.</p>';
+    return;
+  }
+  list.innerHTML = posts.map(function (p) {
+    return '<div class="post-row">' +
+      '<div><strong>' + escapeHtml(p.title) + '</strong><br><span style="font-size:12px;color:#4a5d54;" dir="ltr">' + escapeHtml(p.bloggerPath || '') + '</span></div>' +
+      '<div style="display:flex;gap:8px;"><button class="btn btn-edit" onclick="editPost(\'' + escapeHtml(p.id) + '\')">تعديل</button><button class="btn btn-danger" onclick="deletePost(\'' + escapeHtml(p.id) + '\')">حذف</button></div>' +
+    '</div>';
+  }).join('');
+}
+
+window.editPost = function (id) {
+  var p = currentPosts.find(function (x) { return String(x.id) === String(id); });
+  if (!p) return;
+  document.getElementById('formHeading').textContent = 'تعديل المقال: ' + p.title;
+  document.getElementById('postId').value = p.id;
+  document.getElementById('postTitle').value = p.title || '';
+  document.getElementById('postTitleEn').value = p.titleEn || '';
+  document.getElementById('postBloggerPath').value = p.bloggerPath || '';
+  document.getElementById('postImage').value = p.image || '';
+  document.getElementById('postKeywords').value = (p.keywords || []).join(', ');
+  document.getElementById('postKeywordsEn').value = (p.keywordsEn || []).join(', ');
+  document.getElementById('postExcerpt').value = p.excerpt || '';
+  document.getElementById('postExcerptEn').value = p.excerptEn || '';
+  document.getElementById('postContent').value = p.content || '';
+  document.getElementById('postContentEn').value = p.contentEn || '';
+  window.scrollTo({ top: 300, behavior: 'smooth' });
+};
+
+document.getElementById('resetPostBtn').addEventListener('click', function () {
+  document.getElementById('formHeading').textContent = '2. نشر مقال جديد (عربي + إنجليزي + رابط بلوجر القديم)';
+  ['postId','postTitle','postTitleEn','postBloggerPath','postImage','postKeywords','postKeywordsEn','postExcerpt','postExcerptEn','postContent','postContentEn'].forEach(function (id) {
+    document.getElementById(id).value = '';
+  });
+});
+
+document.getElementById('savePostBtn').addEventListener('click', async function () {
+  var title = document.getElementById('postTitle').value.trim();
+  if (!title) { alert('يرجى إدخال عنوان المقال'); return; }
+  var payload = {
+    id: document.getElementById('postId').value || undefined,
+    title: title,
+    titleEn: document.getElementById('postTitleEn').value.trim(),
+    bloggerPath: document.getElementById('postBloggerPath').value.trim(),
+    image: document.getElementById('postImage').value.trim(),
+    keywords: document.getElementById('postKeywords').value,
+    keywordsEn: document.getElementById('postKeywordsEn').value,
+    excerpt: document.getElementById('postExcerpt').value.trim(),
+    excerptEn: document.getElementById('postExcerptEn').value.trim(),
+    content: document.getElementById('postContent').value.trim(),
+    contentEn: document.getElementById('postContentEn').value.trim()
+  };
+  var res = await fetch('/api/admin/posts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Admin-Password': adminPassword },
+    body: JSON.stringify(payload)
+  });
+  var data = await res.json();
+  var msg = document.getElementById('postMsg');
+  if (res.ok) {
+    msg.style.color = '#007a4d';
+    msg.textContent = 'تم حفظ ونشر المقال بنجاح!';
+    renderPostsList(data.posts || []);
+    document.getElementById('resetPostBtn').click();
+  } else {
+    msg.style.color = '#dc2626';
+    msg.textContent = data.error || 'فشل الحفظ';
+  }
+});
+
+// سكربت استيراد ملف النسخة الاحتياطية لبلوجر XML دفعة واحدة
+document.getElementById('importXmlBtn').addEventListener('click', async function () {
+  var btn = this;
+  var fileInput = document.getElementById('bloggerXmlFile');
+  var msg = document.getElementById('xmlImportMsg');
+  if (!fileInput.files || !fileInput.files[0]) {
+    alert('يرجى اختيار ملف XML أو Atom الخاص ببلوجر أولاً');
+    return;
   }
 
-  function slugify(text) {
-    return String(text || '')
-      .trim()
-      .toLowerCase()
-      .replace(/https?:\/\/[^/]+/i, '')
-      .replace(/\.html$/i, '')
-      .replace(/\s+/g, '-')
-      .replace(/[^\u0600-\u06FFa-z0-9\-/]/g, '')
-      .split('/').pop()
-      .replace(/-+/g, '-')
-      .replace(/^-|-$/g, '') || ('post-' + Date.now());
-  }
+  btn.disabled = true;
+  msg.style.color = '#0284c7';
+  msg.textContent = 'جاري تحليل ملف بلوجر واستخراج المقالات...';
 
-  function extractRelativeBloggerPath(rawUrlOrPath) {
-    var s = String(rawUrlOrPath || '').trim();
-    if (!s) return '';
-    s = s.replace(/^https?:\/\/[^/]+/i, '');
-    if (!s.startsWith('/')) s = '/' + s;
-    return s;
-  }
+  try {
+    var xmlText = await fileInput.files[0].text();
+    var parser = new DOMParser();
+    var doc = parser.parseFromString(xmlText, 'text/xml');
+    var entries = Array.from(doc.getElementsByTagName('entry'));
+    var extractedPosts = [];
 
-  function renderKvBanner(kvConnected, cfSecretConfigured) {
-    if (kvConnected && cfSecretConfigured) {
-      $('kvStatusBanner').innerHTML = '<div class="status-banner status-ok">متصل بنجاح بقاعدة بيانات Cloudflare KV (SITE_KV) ومحمّي بمتغير ADMIN_PASSWORD.</div>';
-    } else if (kvConnected) {
-      $('kvStatusBanner').innerHTML = '<div class="status-banner status-warn">متصل بـ SITE_KV، ويُنصح بتعريف ADMIN_PASSWORD كـ Secret في Cloudflare Worker.</div>';
-    } else {
-      $('kvStatusBanner').innerHTML = '<div class="status-banner status-warn">تنبيه: مساحة التخزين SITE_KV غير مربوطة بعد في Cloudflare Worker، لذا لن تُحفظ التعديلات بشكل دائم حتى يتم ربط KV باسم SITE_KV.</div>';
+    for (var i = 0; i < entries.length; i++) {
+      var entry = entries[i];
+
+      var categories = Array.from(entry.getElementsByTagName('category'));
+      var termStrings = categories.map(function (c) { return (c.getAttribute('term') || '').toLowerCase(); });
+      var isNonPost = termStrings.some(function (t) {
+        return t.indexOf('#settings') !== -1 || t.indexOf('#template') !== -1 || t.indexOf('#comment') !== -1;
+      });
+      if (isNonPost) continue;
+
+      var draftEl = entry.getElementsByTagName('app:draft')[0] || entry.getElementsByTagName('draft')[0];
+      var statusEl = entry.getElementsByTagName('blogger:status')[0];
+      if (draftEl && draftEl.textContent.trim().toLowerCase() === 'yes') continue;
+      if (statusEl && statusEl.textContent.trim().toUpperCase() === 'DRAFT') continue;
+
+      var titleEl = entry.getElementsByTagName('title')[0];
+      var contentEl = entry.getElementsByTagName('content')[0] || entry.getElementsByTagName('summary')[0];
+      var pubEl = entry.getElementsByTagName('published')[0] || entry.getElementsByTagName('updated')[0];
+      var filenameEl = entry.getElementsByTagName('blogger:filename')[0];
+      var links = Array.from(entry.getElementsByTagName('link'));
+      var altLink = links.find(function (l) { return l.getAttribute('rel') === 'alternate'; });
+
+      var title = titleEl ? titleEl.textContent.trim() : '';
+      var content = contentEl ? contentEl.textContent.trim() : '';
+      if (!title && !content) continue;
+      if (!title) title = 'مقال مستورد من بلوجر';
+
+      var bloggerPath = '';
+      if (filenameEl && filenameEl.textContent.trim()) {
+        bloggerPath = filenameEl.textContent.trim();
+        if (!bloggerPath.startsWith('/')) bloggerPath = '/' + bloggerPath;
+      } else if (altLink && altLink.getAttribute('href')) {
+        try {
+          var parsedHref = new URL(altLink.getAttribute('href'), window.location.origin);
+          if (parsedHref.pathname && parsedHref.pathname !== '/') {
+            bloggerPath = decodeURIComponent(parsedHref.pathname);
+          }
+        } catch (e) {}
+      }
+
+      var tempDiv = document.createElement('div');
+      tempDiv.innerHTML = content;
+      tempDiv.querySelectorAll('response-element, link-block').forEach(function (el) { el.remove(); });
+      var firstImg = tempDiv.querySelector('img');
+      var imgSrc = firstImg ? (firstImg.getAttribute('src') || '') : '';
+      var plainText = (tempDiv.textContent || '').replace(/\s+/g, ' ').trim();
+      var excerpt = plainText.slice(0, 175) + (plainText.length > 175 ? '...' : '');
+
+      var tags = categories
+        .map(function (c) { return c.getAttribute('term') || ''; })
+        .filter(function (t) { return t && t.indexOf('http') !== 0 && t.indexOf('#') !== 0; });
+
+      extractedPosts.push({
+        title: title,
+        bloggerPath: bloggerPath,
+        image: imgSrc,
+        keywords: tags.length ? tags : ['مؤسسة الوليد للإنسانية'],
+        excerpt: excerpt,
+        content: tempDiv.innerHTML || content,
+        createdAt: pubEl ? pubEl.textContent.slice(0, 10) : new Date().toISOString().slice(0, 10)
+      });
     }
-  }
 
-  function fillSettings(s) {
-    $('whatsappNumber').value = s.whatsappNumber || '';
-    $('defaultWhatsappMsg').value = s.defaultWhatsappMsg || '';
-    $('siteName').value = s.siteName || '';
-    $('siteNameEn').value = s.siteNameEn || '';
-    $('siteKeywords').value = s.siteKeywords || '';
-    $('siteKeywordsEn').value = s.siteKeywordsEn || '';
-    $('siteDescription').value = s.siteDescription || '';
-    $('siteDescriptionEn').value = s.siteDescriptionEn || '';
-  }
-
-  function renderPostsTable(posts) {
-    currentPosts = posts || [];
-    $('postsCountLabel').textContent = String(currentPosts.length);
-    var tbody = $('postsTableBody');
-    if (!currentPosts.length) {
-      tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">لا توجد مقالات بعد.</td></tr>';
+    if (!extractedPosts.length) {
+      msg.style.color = '#dc2626';
+      msg.textContent = 'لم يتم العثور على مقالات منشورة صالحة داخل هذا الملف.';
+      btn.disabled = false;
       return;
     }
 
-    tbody.innerHTML = currentPosts.map(function (p) {
-      var relPath = extractRelativeBloggerPath(p.bloggerPath || '');
-      var viewUrl = relPath ? ('/post' + relPath.replace(/^\/post(?=\/|$)/i, '')) : ('/post.html?slug=' + encodeURIComponent(p.slug || p.id));
-      return (
-        '<tr>' +
-          '<td><strong>' + escapeHtml(p.title) + '</strong><br><span style="color:#64748b;font-size:12px;">' + escapeHtml(p.titleEn || '') + '</span></td>' +
-          '<td dir="ltr" style="text-align:left;"><a href="' + escapeHtml(viewUrl) + '" target="_blank" rel="noopener noreferrer" style="color:#007a4d;font-weight:700;">' + escapeHtml(relPath || ('/post.html?slug=' + (p.slug || p.id))) + '</a></td>' +
-          '<td>' + escapeHtml(p.createdAt || '') + '</td>' +
-          '<td style="white-space:nowrap;">' +
-            '<button class="admin-btn secondary" data-edit="' + escapeHtml(p.id) + '" type="button" style="padding:6px 10px;font-size:12px;">تعديل</button> ' +
-            '<button class="admin-btn danger" data-del="' + escapeHtml(p.id) + '" type="button" style="padding:6px 10px;font-size:12px;">حذف</button>' +
-          '</td>' +
-        '</tr>'
-      );
-    }).join('');
+    msg.textContent = 'تم استخراج ' + extractedPosts.length + ' مقالاً، جاري حفظها في Cloudflare KV...';
 
-    tbody.querySelectorAll('[data-edit]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var id = this.getAttribute('data-edit');
-        var post = currentPosts.find(function (x) { return String(x.id) === String(id); });
-        if (!post) return;
-        $('postId').value = post.id;
-        $('postTitle').value = post.title || '';
-        $('postTitleEn').value = post.titleEn || '';
-        $('postSlug').value = post.slug || '';
-        $('postBloggerPath').value = post.bloggerPath || '';
-        $('postImage').value = post.image || '';
-        $('postDate').value = (post.createdAt || '').slice(0, 10);
-        $('postKeywords').value = Array.isArray(post.keywords) ? post.keywords.join(', ') : (post.keywords || '');
-        $('postKeywordsEn').value = Array.isArray(post.keywordsEn) ? post.keywordsEn.join(', ') : (post.keywordsEn || '');
-        $('postExcerpt').value = post.excerpt || '';
-        $('postExcerptEn').value = post.excerptEn || '';
-        $('postContent').value = post.content || '';
-        $('postContentEn').value = post.contentEn || '';
-        $('postForm').scrollIntoView({ behavior: 'smooth' });
-      });
-    });
-
-    tbody.querySelectorAll('[data-del]').forEach(function (btn) {
-      btn.addEventListener('click', async function () {
-        var id = this.getAttribute('data-del');
-        if (!confirm('هل أنت متأكد من حذف هذا المقال؟')) return;
-        var res = await fetch('/api/admin/posts?id=' + encodeURIComponent(id), {
-          method: 'DELETE',
-          headers: { 'X-Admin-Password': adminPassword }
-        });
-        var data = await res.json();
-        if (res.ok) {
-          renderPostsTable(data.posts || []);
-        } else {
-          alert(data.error || 'تعذر الحذف');
-        }
-      });
-    });
-  }
-
-  async function doLogin(pass) {
-    $('loginMsg').innerHTML = '<span style="color:#007a4d;font-weight:700;">جاري التحقق...</span>';
-    try {
-      var res = await fetch('/api/admin/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Admin-Password': pass
-        },
-        body: JSON.stringify({})
-      });
-      var data = await res.json();
-      if (!res.ok || !data.ok) {
-        $('loginMsg').innerHTML = '<div class="status-banner status-err">' + escapeHtml(data.error || 'بيانات الدخول غير صحيحة') + '</div>';
-        return;
-      }
-      adminPassword = pass;
-      $('loginCard').style.display = 'none';
-      $('dashboardArea').style.display = 'block';
-      renderKvBanner(Boolean(data.kvConnected), Boolean(data.cfSecretConfigured));
-      fillSettings(data.settings || {});
-      renderPostsTable(data.posts || []);
-      $('postDate').value = new Date().toISOString().slice(0, 10);
-    } catch (e) {
-      $('loginMsg').innerHTML = '<div class="status-banner status-err">تعذر الاتصال بالخادم</div>';
-    }
-  }
-
-  $('loginBtn').addEventListener('click', function () {
-    doLogin($('adminPasswordInput').value.trim());
-  });
-
-  $('adminPasswordInput').addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      doLogin($('adminPasswordInput').value.trim());
-    }
-  });
-
-  $('settingsForm').addEventListener('submit', async function (e) {
-    e.preventDefault();
-    $('settingsMsg').textContent = 'جاري الحفظ...';
-    var payload = {
-      whatsappNumber: $('whatsappNumber').value.trim(),
-      defaultWhatsappMsg: $('defaultWhatsappMsg').value.trim(),
-      siteName: $('siteName').value.trim(),
-      siteNameEn: $('siteNameEn').value.trim(),
-      siteKeywords: $('siteKeywords').value.trim(),
-      siteKeywordsEn: $('siteKeywordsEn').value.trim(),
-      siteDescription: $('siteDescription').value.trim(),
-      siteDescriptionEn: $('siteDescriptionEn').value.trim()
-    };
-    var res = await fetch('/api/admin/settings', {
+    var res = await fetch('/api/admin/import-bulk', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Admin-Password': adminPassword
-      },
-      body: JSON.stringify(payload)
+      headers: { 'Content-Type': 'application/json', 'X-Admin-Password': adminPassword },
+      body: JSON.stringify({ posts: extractedPosts })
     });
     var data = await res.json();
+
     if (res.ok) {
-      fillSettings(data.settings);
-      $('settingsMsg').style.color = '#166534';
-      $('settingsMsg').textContent = 'تم حفظ الإعدادات بنجاح';
+      renderPostsList(data.posts || []);
+      msg.style.color = '#007a4d';
+      msg.textContent = 'اكتمل الاستيراد بنجاح! تمت إضافة ' + data.addedCount + ' مقالاً جديداً' +
+        (data.skippedCount ? ' (وتم تخطي ' + data.skippedCount + ' مقالاً مكرراً).' : '.');
     } else {
-      $('settingsMsg').style.color = '#991b1b';
-      $('settingsMsg').textContent = data.error || 'فشل الحفظ';
+      msg.style.color = '#dc2626';
+      msg.textContent = data.error || 'فشل حفظ المقالات المستوردة';
     }
+  } catch (err) {
+    msg.style.color = '#dc2626';
+    msg.textContent = 'حدث خطأ أثناء قراءة الملف: ' + err.message;
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+window.deletePost = async function (id) {
+  if (!confirm('هل أنت متأكد من حذف هذا المقال؟')) return;
+  var res = await fetch('/api/admin/posts?id=' + encodeURIComponent(id), {
+    method: 'DELETE',
+    headers: { 'X-Admin-Password': adminPassword }
   });
-
-  $('resetPostBtn').addEventListener('click', function () {
-    $('postForm').reset();
-    $('postId').value = '';
-    $('postDate').value = new Date().toISOString().slice(0, 10);
-    $('postMsg').textContent = '';
-  });
-
-  $('postForm').addEventListener('submit', async function (e) {
-    e.preventDefault();
-    $('postMsg').textContent = 'جاري النشر...';
-    var titleVal = $('postTitle').value.trim();
-    var slugVal = $('postSlug').value.trim() || slugify($('postTitleEn').value.trim() || titleVal);
-    var rawPathVal = $('postBloggerPath').value.trim();
-    var bloggerPathVal = rawPathVal ? extractRelativeBloggerPath(rawPathVal) : ('/2026/05/' + slugVal + '.html');
-
-    var payload = {
-      id: $('postId').value.trim() || undefined,
-      title: titleVal,
-      titleEn: $('postTitleEn').value.trim() || titleVal,
-      slug: slugVal,
-      bloggerPath: bloggerPathVal,
-      image: sanitizeUrl($('postImage').value.trim()),
-      createdAt: $('postDate').value || new Date().toISOString().slice(0, 10),
-      keywords: $('postKeywords').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean),
-      keywordsEn: $('postKeywordsEn').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean),
-      excerpt: $('postExcerpt').value.trim(),
-      excerptEn: $('postExcerptEn').value.trim() || $('postExcerpt').value.trim(),
-      content: $('postContent').value.trim(),
-      contentEn: $('postContentEn').value.trim() || $('postContent').value.trim()
-    };
-
-    var res = await fetch('/api/admin/posts', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Admin-Password': adminPassword
-      },
-      body: JSON.stringify(payload)
-    });
-    var data = await res.json();
-    if (res.ok) {
-      renderPostsTable(data.posts || []);
-      $('postMsg').style.color = '#166534';
-      $('postMsg').textContent = 'تم حفظ المقال بنجاح';
-      $('postId').value = data.post.id;
-      $('postBloggerPath').value = data.post.bloggerPath || bloggerPathVal;
-    } else {
-      $('postMsg').style.color = '#991b1b';
-      $('postMsg').textContent = data.error || 'فشل حفظ المقال';
-    }
-  });
-
-  $('parseAndImportXmlBtn').addEventListener('click', function () {
-    var fileInput = $('bloggerXmlFile');
-    var file = fileInput.files && fileInput.files[0];
-    if (!file) {
-      alert('يرجى اختيار ملف بلوجر XML أولاً.');
-      return;
-    }
-
-    $('importXmlSummary').textContent = 'جاري قراءة وتحليل ملف XML...';
-    $('importXmlLog').innerHTML = '';
-
-    var reader = new FileReader();
-    reader.onload = async function (ev) {
-      try {
-        var xmlText = String(ev.target.result || '');
-        var parser = new DOMParser();
-        var xmlDoc = parser.parseFromString(xmlText, 'application/xml');
-        var parseErr = xmlDoc.querySelector('parsererror');
-        if (parseErr) {
-          $('importXmlSummary').textContent = 'تعذر تحليل ملف XML.';
-          $('importXmlLog').innerHTML = '<div class="status-banner status-err">الملف ليس XML صالحاً أو تالف.</div>';
-          return;
-        }
-
-        var entries = Array.from(xmlDoc.getElementsByTagName('entry'));
-        var defaultKws = $('bulkDefaultKeywords').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
-        var extractedPosts = [];
-
-        entries.forEach(function (entry, idx) {
-          var categoryTerms = Array.from(entry.getElementsByTagName('category')).map(function (c) {
-            return String(c.getAttribute('term') || '').toLowerCase();
-          });
-          var isPost = categoryTerms.some(function (t) { return t.indexOf('#post') !== -1; });
-          if (!isPost && categoryTerms.some(function (t) { return t.indexOf('#settings') !== -1 || t.indexOf('#template') !== -1; })) {
-            return;
-          }
-
-          var titleEl = entry.getElementsByTagName('title')[0];
-          var title = titleEl ? String(titleEl.textContent || '').trim() : '';
-          if (!title) return;
-
-          var contentEl = entry.getElementsByTagName('content')[0] || entry.getElementsByTagName('summary')[0];
-          var rawHtml = contentEl ? String(contentEl.textContent || '').trim() : '';
-          if (!rawHtml) return;
-
-          var publishedEl = entry.getElementsByTagName('published')[0];
-          var createdAt = publishedEl ? String(publishedEl.textContent || '').slice(0, 10) : new Date().toISOString().slice(0, 10);
-
-          var links = Array.from(entry.getElementsByTagName('link'));
-          var altLink = links.find(function (l) {
-            return l.getAttribute('rel') === 'alternate' && l.getAttribute('href');
-          });
-          var bloggerPath = altLink ? extractRelativeBloggerPath(altLink.getAttribute('href')) : '';
-          var slug = slugify(bloggerPath || title) + (bloggerPath ? '' : ('-' + (idx + 1)));
-          if (!bloggerPath) {
-            bloggerPath = '/2026/05/' + slug + '.html';
-          }
-
-          var tempDiv = document.createElement('div');
-          tempDiv.innerHTML = rawHtml;
-          var firstImg = tempDiv.querySelector('img');
-          var imgUrl = firstImg ? sanitizeUrl(firstImg.getAttribute('src') || '') : '';
-          var plainText = (tempDiv.textContent || '').replace(/\s+/g, ' ').trim();
-          var excerpt = plainText.slice(0, 175) + (plainText.length > 175 ? '...' : '');
-
-          var labels = Array.from(entry.getElementsByTagName('category'))
-            .map(function (c) { return String(c.getAttribute('term') || '').trim(); })
-            .filter(function (t) { return t && t.indexOf('http') !== 0 && t.indexOf('schemas.google.com') === -1; });
-
-          var postKeywords = Array.from(new Set(labels.concat(defaultKws)));
-
-          extractedPosts.push({
-            title: title,
-            titleEn: title,
-            slug: slug,
-            bloggerPath: bloggerPath,
-            image: imgUrl,
-            excerpt: excerpt,
-            excerptEn: excerpt,
-            content: rawHtml,
-            contentEn: rawHtml,
-            keywords: postKeywords,
-            keywordsEn: postKeywords,
-            createdAt: createdAt || new Date().toISOString().slice(0, 10)
-          });
-        });
-
-        if (!extractedPosts.length) {
-          $('importXmlSummary').textContent = 'لم يتم العثور على مقالات داخل الملف.';
-          $('importXmlLog').innerHTML = '<div class="status-banner status-warn">تأكد أن الملف تصدير بلوجر يحتوي على منشورات (Entries).</div>';
-          return;
-        }
-
-        $('importXmlSummary').textContent = 'تم استخراج ' + extractedPosts.length + ' مقال، جاري الحفظ في KV...';
-
-        var res = await fetch('/api/admin/import-bulk', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Admin-Password': adminPassword
-          },
-          body: JSON.stringify({ posts: extractedPosts })
-        });
-        var data = await res.json();
-        if (res.ok && data.ok) {
-          renderPostsTable(data.posts || []);
-          $('importXmlSummary').textContent = 'اكتمل الاستيراد بنجاح (تمت إضافة ' + data.addedCount + ' مقال، وتجاوز ' + data.skippedCount + ' مكرر).';
-          $('importXmlLog').innerHTML =
-            '<div class="status-banner status-ok">تم حفظ المقالات في SITE_KV وتحديث قائمة المقالات والـ Sitemap تلقائياً.</div>';
-        } else {
-          $('importXmlSummary').textContent = 'فشل الاستيراد.';
-          $('importXmlLog').innerHTML = '<div class="status-banner status-err">' + escapeHtml(data.error || 'حدث خطأ أثناء الحفظ') + '</div>';
-        }
-      } catch (err) {
-        $('importXmlSummary').textContent = 'حدث خطأ أثناء المعالجة.';
-        $('importXmlLog').innerHTML = '<div class="status-banner status-err">' + escapeHtml(err.message || 'خطأ غير متوقع') + '</div>';
-      }
-    };
-    reader.readAsText(file);
-  });
-})();
+  var data = await res.json();
+  if (res.ok) { renderPostsList(data.posts || []); }
+};
 </script>
 </body>
 </html>
