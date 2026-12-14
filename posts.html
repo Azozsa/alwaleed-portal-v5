@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html dir="rtl" lang="ar">
 <head>
@@ -133,7 +132,8 @@
 <script>
 (function () {
   'use strict';
-  document.getElementById('year').textContent = new Date().getFullYear();
+  var yearEl = document.getElementById('year');
+  if (yearEl) yearEl.textContent = new Date().getFullYear();
 
   var params = new URLSearchParams(window.location.search);
   var lang = params.get('lang') || localStorage.getItem('portalLang') || 'ar';
@@ -151,18 +151,19 @@
   }
 
   function resolveCustomPostUrl(post) {
-    var raw = String(post.bloggerPath || '').trim().replace(/^https?:\/\/[^/]+/i, '');
+    var raw = String((post && post.bloggerPath) || '').trim().replace(/^https?:\/\/[^/]+/i, '');
     var cleanSub = raw.replace(/^\/?post\//i, '').replace(/^\/+/, '');
     if (cleanSub) {
       var u = '/post/' + cleanSub;
       return u + (isEn ? '?lang=en' : '');
     }
-    var slug = encodeURIComponent(post.slug || post.id || '1');
+    var slug = encodeURIComponent((post && (post.slug || post.id)) || '1');
     return '/post.html?slug=' + slug + (isEn ? '&lang=en' : '');
   }
 
   function applyFilter() {
-    var q = (document.getElementById('archiveSearchInput').value || '').trim().toLowerCase();
+    var searchInput = document.getElementById('archiveSearchInput');
+    var q = searchInput ? (searchInput.value || '').trim().toLowerCase() : '';
     filteredPosts = allPosts.filter(function (p) {
       var title = String((isEn ? (p.titleEn || p.title) : p.title) || '').toLowerCase();
       var excerpt = String((isEn ? (p.excerptEn || p.excerpt) : p.excerpt) || '').toLowerCase();
@@ -181,6 +182,7 @@
   function renderArchive() {
     var grid = document.getElementById('allPostsGrid');
     var pag = document.getElementById('archivePagination');
+    if (!grid || !pag) return;
 
     if (!filteredPosts.length) {
       grid.innerHTML = '<p style="text-align:center;color:#6b7280;grid-column:1/-1;">لا توجد منشورات مطابقة للبحث حالياً.</p>';
@@ -232,13 +234,13 @@
     if (totalPages > 1) {
       var btns = [];
       if (currentPage > 1) {
-        btns.push('<button class="page-btn" data-page="' + (currentPage - 1) + '">السابق</button>');
+        btns.push('<button class="page-btn" data-page="' + (currentPage - 1) + '" type="button">السابق</button>');
       }
       for (var p = 1; p <= totalPages; p++) {
-        btns.push('<button class="page-btn ' + (p === currentPage ? 'active' : '') + '" data-page="' + p + '">' + p + '</button>');
+        btns.push('<button class="page-btn ' + (p === currentPage ? 'active' : '') + '" data-page="' + p + '" type="button">' + p + '</button>');
       }
       if (currentPage < totalPages) {
-        btns.push('<button class="page-btn" data-page="' + (currentPage + 1) + '">التالي</button>');
+        btns.push('<button class="page-btn" data-page="' + (currentPage + 1) + '" type="button">التالي</button>');
       }
       pag.innerHTML = btns.join('');
       pag.querySelectorAll('.page-btn').forEach(function (b) {
@@ -261,7 +263,8 @@
       '<a href="/posts.html" style="color:#007a4d;font-weight:800;text-decoration:underline;">عرض الكل</a>';
   }
 
-  document.getElementById('archiveSearchInput').addEventListener('input', applyFilter);
+  var searchInputEl = document.getElementById('archiveSearchInput');
+  if (searchInputEl) searchInputEl.addEventListener('input', applyFilter);
 
   fetch('/api/posts')
     .then(function (r) { return r.json(); })
@@ -270,7 +273,8 @@
       applyFilter();
     })
     .catch(function () {
-      document.getElementById('allPostsGrid').innerHTML = '<p style="text-align:center;color:#ef4444;grid-column:1/-1;">تعذر تحميل المنشورات حالياً.</p>';
+      var grid = document.getElementById('allPostsGrid');
+      if (grid) grid.innerHTML = '<p style="text-align:center;color:#ef4444;grid-column:1/-1;">تعذر تحميل المنشورات حالياً.</p>';
     });
 })();
 </script>
