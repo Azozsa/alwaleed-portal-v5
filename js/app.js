@@ -16,6 +16,10 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
     isYemenIP: false,
     whatsappNumber: '',
     defaultWhatsappMsg: 'مرحباً، أريد الاستفسار',
+    siteKeywords: '',
+    siteKeywordsEn: '',
+    siteDescription: '',
+    siteDescriptionEn: '',
     loaded: false
   };
 
@@ -85,6 +89,16 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
     }
   }, true);
 
+  function buildPostUrl(post, isEn) {
+    var rawPath = String((post && post.bloggerPath) || '').trim().replace(/^https?:\/\/[^/]+/i, '');
+    var cleanSub = rawPath.replace(/^\/?post\//i, '').replace(/^\/+/, '');
+    var baseUrl = cleanSub
+      ? ('/post/' + cleanSub)
+      : ('/post.html?slug=' + encodeURIComponent((post && (post.slug || post.id)) || '1'));
+    if (!isEn) return baseUrl;
+    return baseUrl + (baseUrl.indexOf('?') !== -1 ? '&lang=en' : '?lang=en');
+  }
+
   // جلب الإعدادات وحالة الـ IP من Cloudflare Worker
   async function loadPublicConfig() {
     try {
@@ -120,6 +134,9 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
       filterBanner.innerHTML =
         '<span>عرض المقالات المرتبطة بالكلمة المفتاحية: <strong>' + escapeHtml(keywordFilter) + '</strong></span>' +
         '<a href="/" style="color:#008060;font-weight:bold;text-decoration:underline;">عرض الكل</a>';
+    } else if (filterBanner) {
+      filterBanner.style.display = 'none';
+      filterBanner.innerHTML = '';
     }
 
     try {
@@ -133,20 +150,16 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
         return;
       }
 
+      var isEn = currentLang === 'en';
+      var fallbackImg = 'https://blogger.googleusercontent.com/img/a/AVvXsEjyEGvgT5cigfGWRod-XU48WUUD52gahYfUFljHkXFktKsO_Z5tmZVDLaBXaHzKtBHdtVksWW-tedjvnk6U8FRlNFRv-DmtlWN50e5ttSxNYibR-e1G68ix5ZJbjUM_zRZ7siPxdXw664tKVaJi55oJZUU_FH8h0QGdpm4akw9SuEODBWRrJLhFC97ruI6g';
+
       grid.innerHTML = posts.slice(0, 10).map(function (post) {
-        var isEn = currentLang === 'en';
         var postTitle = isEn ? (post.titleEn || post.title) : post.title;
         var postExcerpt = isEn ? (post.excerptEn || post.excerpt) : post.excerpt;
         var postKws = isEn && Array.isArray(post.keywordsEn) && post.keywordsEn.length ? post.keywordsEn : (post.keywords || []);
+        var postUrl = buildPostUrl(post, isEn);
 
-        var rawPath = (post.bloggerPath || '').trim().replace(/^https?:\/\/[^/]+/i, '');
-        var cleanSub = rawPath.replace(/^\/?post\//i, '').replace(/^\/+/, '');
-        var postBaseUrl = cleanSub
-          ? ('/post/' + cleanSub)
-          : ('/post.html?slug=' + encodeURIComponent(post.slug || post.id || ''));
-        var postUrl = postBaseUrl + (isEn ? (postBaseUrl.indexOf('?') !== -1 ? '&lang=en' : '?lang=en') : '');
-
-        var imgUrl = post.image || 'https://blogger.googleusercontent.com/img/a/AVvXsEjyEGvgT5cigfGWRod-XU48WUUD52gahYfUFljHkXFktKsO_Z5tmZVDLaBXaHzKtBHdtVksWW-tedjvnk6U8FRlNFRv-DmtlWN50e5ttSxNYibR-e1G68ix5ZJbjUM_zRZ7siPxdXw664tKVaJi55oJZUU_FH8h0QGdpm4akw9SuEODBWRrJLhFC97ruI6g';
+        var imgUrl = post.image || fallbackImg;
         var kwHtml = postKws.slice(0, 3).map(function (k) {
           return '<a class="kw-badge" href="/?keyword=' + encodeURIComponent(k) + (isEn ? '&lang=en' : '') + '">#' + escapeHtml(k) + '</a>';
         }).join('');
@@ -179,7 +192,7 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
 
   // تبديل اللغة
   window.toggleLangPopover = function (e) {
-    e.stopPropagation();
+    if (e && e.stopPropagation) e.stopPropagation();
     var pop = document.getElementById('languagesPopover');
     if (pop) pop.classList.toggle('show');
   };
@@ -317,21 +330,22 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
       if (searchStatus) searchStatus.textContent = '';
 
       if (tab === 'search') {
-        mainBtnSearch.classList.add('active');
-        mainBtnApply.classList.remove('active');
-        searchBoxSection.style.display = 'block';
-        applySection.style.display = 'none';
-        if (!autoSearch) searchBoxSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (mainBtnSearch) mainBtnSearch.classList.add('active');
+        if (mainBtnApply) mainBtnApply.classList.remove('active');
+        if (searchBoxSection) searchBoxSection.style.display = 'block';
+        if (applySection) applySection.style.display = 'none';
+        if (!autoSearch && searchBoxSection) searchBoxSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
       } else {
-        mainBtnApply.classList.add('active');
-        mainBtnSearch.classList.remove('active');
-        searchBoxSection.style.display = 'none';
-        applySection.style.display = 'block';
-        if (!autoSearch) applySection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (mainBtnApply) mainBtnApply.classList.add('active');
+        if (mainBtnSearch) mainBtnSearch.classList.remove('active');
+        if (searchBoxSection) searchBoxSection.style.display = 'none';
+        if (applySection) applySection.style.display = 'block';
+        if (!autoSearch && applySection) applySection.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     }
 
     function updateCountryCode() {
+      if (!nationality || !countryCode) return;
       var selectedOption = nationality.options[nationality.selectedIndex];
       var code = selectedOption ? selectedOption.getAttribute('data-code') : '';
       if (code && code !== '0') {
@@ -340,55 +354,55 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
       enforceWhatsappVisibility();
     }
 
-    nationality.addEventListener('change', updateCountryCode);
-    countryCode.addEventListener('change', enforceWhatsappVisibility);
+    if (nationality) nationality.addEventListener('change', updateCountryCode);
+    if (countryCode) countryCode.addEventListener('change', enforceWhatsappVisibility);
 
     function selectSubService(type) {
-      $('requestType').value = type;
+      if ($('requestType')) $('requestType').value = type;
       [$('cardNew'), $('cardComplaint'), $('cardDonate')].forEach(function (c) {
         if (c) c.classList.remove('active');
       });
 
       unifiedForm.style.display = 'block';
-      $('newRequestFields').style.display = 'none';
-      $('complaintFields').style.display = 'none';
-      $('donationFields').style.display = 'none';
+      if ($('newRequestFields')) $('newRequestFields').style.display = 'none';
+      if ($('complaintFields')) $('complaintFields').style.display = 'none';
+      if ($('donationFields')) $('donationFields').style.display = 'none';
 
-      $('iban').required = false;
-      $('bankName').required = false;
-      $('caseDetails').required = false;
-      $('complaintDetails').required = false;
-      $('donationDetails').required = false;
+      if ($('iban')) $('iban').required = false;
+      if ($('bankName')) $('bankName').required = false;
+      if ($('caseDetails')) $('caseDetails').required = false;
+      if ($('complaintDetails')) $('complaintDetails').required = false;
+      if ($('donationDetails')) $('donationDetails').required = false;
 
       if (type === 'طلب جديد') {
-        $('cardNew').classList.add('active');
-        $('newRequestFields').style.display = 'block';
-        $('iban').required = true;
-        $('bankName').required = true;
-        $('caseDetails').required = true;
+        if ($('cardNew')) $('cardNew').classList.add('active');
+        if ($('newRequestFields')) $('newRequestFields').style.display = 'block';
+        if ($('iban')) $('iban').required = true;
+        if ($('bankName')) $('bankName').required = true;
+        if ($('caseDetails')) $('caseDetails').required = true;
       } else if (type === 'شكوى على الملف') {
-        $('cardComplaint').classList.add('active');
-        $('complaintFields').style.display = 'block';
-        $('complaintDetails').required = true;
+        if ($('cardComplaint')) $('cardComplaint').classList.add('active');
+        if ($('complaintFields')) $('complaintFields').style.display = 'block';
+        if ($('complaintDetails')) $('complaintDetails').required = true;
       } else {
-        $('cardDonate').classList.add('active');
-        $('donationFields').style.display = 'block';
-        $('donationDetails').required = true;
+        if ($('cardDonate')) $('cardDonate').classList.add('active');
+        if ($('donationFields')) $('donationFields').style.display = 'block';
+        if ($('donationDetails')) $('donationDetails').required = true;
       }
       unifiedForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
-    $('cardNew').addEventListener('click', function () { selectSubService('طلب جديد'); });
-    $('cardComplaint').addEventListener('click', function () { selectSubService('شكوى على الملف'); });
-    $('cardDonate').addEventListener('click', function () { selectSubService('مساهمة / دعم'); });
+    if ($('cardNew')) $('cardNew').addEventListener('click', function () { selectSubService('طلب جديد'); });
+    if ($('cardComplaint')) $('cardComplaint').addEventListener('click', function () { selectSubService('شكوى على الملف'); });
+    if ($('cardDonate')) $('cardDonate').addEventListener('click', function () { selectSubService('مساهمة / دعم'); });
 
-    mainBtnApply.addEventListener('click', function () { switchMainTab('apply', false); });
-    mainBtnSearch.addEventListener('click', function () { switchMainTab('search', false); });
+    if (mainBtnApply) mainBtnApply.addEventListener('click', function () { switchMainTab('apply', false); });
+    if (mainBtnSearch) mainBtnSearch.addEventListener('click', function () { switchMainTab('search', false); });
 
     // إرسال الطلب إلى قاعدة بيانات Supabase
     unifiedForm.addEventListener('submit', async function (e) {
       e.preventDefault();
-      var reqType = $('requestType').value;
+      var reqType = $('requestType') ? $('requestType').value : '';
       if (!reqType) {
         setStatus('اختر نوع الخدمة أولاً.', 'error');
         return;
@@ -398,13 +412,15 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
         return;
       }
 
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'جاري حفظ البيانات في النظام...';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'جاري حفظ البيانات في النظام...';
+      }
 
-      var phoneCode = $('countryCode').value;
-      var rawWhatsapp = $('whatsapp').value.replace(/[^0-9]/g, '');
+      var phoneCode = $('countryCode') ? $('countryCode').value : '';
+      var rawWhatsapp = $('whatsapp') ? $('whatsapp').value.replace(/[^0-9]/g, '') : '';
       var whatsappNum = phoneCode + rawWhatsapp;
-      var nat = nationality.value;
+      var nat = nationality ? nationality.value : '';
 
       var iban = '-';
       var bankName = '-';
@@ -412,25 +428,25 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
       var aidAmount = '0';
 
       if (reqType === 'طلب جديد') {
-        iban = $('iban').value.trim();
-        bankName = $('bankName').value.trim();
-        details = $('caseDetails').value.trim();
-        aidAmount = $('requestedAid').value.trim() || '0';
+        iban = $('iban') ? $('iban').value.trim() : '-';
+        bankName = $('bankName') ? $('bankName').value.trim() : '-';
+        details = $('caseDetails') ? $('caseDetails').value.trim() : '';
+        aidAmount = ($('requestedAid') && $('requestedAid').value.trim()) ? $('requestedAid').value.trim() : '0';
       } else if (reqType === 'شكوى على الملف') {
-        details = $('complaintDetails').value.trim();
+        details = $('complaintDetails') ? $('complaintDetails').value.trim() : '';
       } else {
-        var donationType = $('donationType').value;
-        var donationAmount = $('donationAmount').value.trim() || '0';
-        var donationNotes = $('donationDetails').value.trim();
+        var donationType = $('donationType') ? $('donationType').value : '';
+        var donationAmount = ($('donationAmount') && $('donationAmount').value.trim()) ? $('donationAmount').value.trim() : '0';
+        var donationNotes = $('donationDetails') ? $('donationDetails').value.trim() : '';
         details = 'نوع المساهمة: ' + donationType + ' | ملاحظات: ' + donationNotes;
         aidAmount = donationAmount;
       }
 
       var payload = {
-        fullName: $('fullName').value.trim(),
-        nationalId: $('nationalId').value.trim(),
+        fullName: $('fullName') ? $('fullName').value.trim() : '',
+        nationalId: $('nationalId') ? $('nationalId').value.trim() : '',
         whatsapp: whatsappNum,
-        email: $('email').value.trim(),
+        email: $('email') ? $('email').value.trim() : '',
         nationality: nat,
         iban: iban,
         bankName: bankName,
@@ -450,22 +466,28 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
         if (checkResult.error) throw checkResult.error;
 
         if (checkResult.data && checkResult.data.length > 0) {
-          submitBtn.disabled = false;
-          submitBtn.textContent = 'إرسال البيانات والتسجيل في النظام';
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'إرسال البيانات والتسجيل في النظام';
+          }
           var existingId = String(checkResult.data[0].id);
 
-          statusDiv.innerHTML =
-            '<div class="alert-warning-box">' +
-            'عذراً، هذا الرقم مسجل مسبقاً في النظام.<br>' +
-            '<span class="ref-number">' + escapeHtml(existingId) + '</span>' +
-            '<button class="small-action" id="goExistingSearch" type="button">الانتقال إلى الاستعلام</button>' +
-            '</div>';
+          if (statusDiv) {
+            statusDiv.innerHTML =
+              '<div class="alert-warning-box">' +
+              'عذراً، هذا الرقم مسجل مسبقاً في النظام.<br>' +
+              '<span class="ref-number">' + escapeHtml(existingId) + '</span>' +
+              '<button class="small-action" id="goExistingSearch" type="button">الانتقال إلى الاستعلام</button>' +
+              '</div>';
+          }
 
-          $('goExistingSearch').addEventListener('click', function () {
-            switchMainTab('search', false);
-            searchInput.value = existingId;
-            searchClient();
-          });
+          if ($('goExistingSearch')) {
+            $('goExistingSearch').addEventListener('click', function () {
+              switchMainTab('search', false);
+              if (searchInput) searchInput.value = existingId;
+              searchClient();
+            });
+          }
           return;
         }
 
@@ -483,24 +505,30 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
         }
 
         var requestId = String(insertResult.data.id);
-        submitBtn.disabled = false;
-        submitBtn.textContent = 'إرسال البيانات والتسجيل في النظام';
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'إرسال البيانات والتسجيل في النظام';
+        }
 
-        statusDiv.innerHTML =
-          '<div class="success-box">' +
-          '<strong>تم رفع طلبك بنجاح</strong><br>' +
-          'رقم طلبك:<br><span class="ref-number">' + escapeHtml(requestId) + '</span><br>' +
-          'سيتم نقلك تلقائياً إلى الاستعلام عن الطلب.' +
-          '</div>';
+        if (statusDiv) {
+          statusDiv.innerHTML =
+            '<div class="success-box">' +
+            '<strong>تم رفع طلبك بنجاح</strong><br>' +
+            'رقم طلبك:<br><span class="ref-number">' + escapeHtml(requestId) + '</span><br>' +
+            'سيتم نقلك تلقائياً إلى الاستعلام عن الطلب.' +
+            '</div>';
+        }
 
         setTimeout(function () {
           switchMainTab('search', true);
-          searchInput.value = requestId;
+          if (searchInput) searchInput.value = requestId;
           searchClient();
         }, 1600);
       } catch (err) {
-        submitBtn.disabled = false;
-        submitBtn.textContent = 'إرسال البيانات والتسجيل في النظام';
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'إرسال البيانات والتسجيل في النظام';
+        }
         setStatus('حدث خطأ أثناء رفع الطلب: ' + (err && err.message ? err.message : 'خطأ غير معروف'), 'error');
       }
     });
@@ -596,12 +624,12 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
     }
 
     async function searchClient() {
-      var input = searchInput.value.trim();
+      var input = searchInput ? searchInput.value.trim() : '';
       if (redirectTimer) {
         clearInterval(redirectTimer);
         redirectTimer = null;
       }
-      searchResults.innerHTML = '';
+      if (searchResults) searchResults.innerHTML = '';
       setSearchStatus('', '');
 
       if (!input) {
@@ -637,7 +665,7 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
         var firstItem = null;
         data.forEach(function (item) {
           var built = buildResultCard(item);
-          searchResults.insertAdjacentHTML('beforeend', built.html);
+          if (searchResults) searchResults.insertAdjacentHTML('beforeend', built.html);
           if (!firstInfo && !built.blocked && built.whatsappUrl) {
             firstInfo = built;
             firstItem = item;
@@ -651,13 +679,15 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
       }
     }
 
-    searchBtn.addEventListener('click', searchClient);
-    searchInput.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        searchClient();
-      }
-    });
+    if (searchBtn) searchBtn.addEventListener('click', searchClient);
+    if (searchInput) {
+      searchInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          searchClient();
+        }
+      });
+    }
 
     updateCountryCode();
   });
