@@ -54,6 +54,14 @@
   var yearEl = document.getElementById('year');
   if (yearEl) yearEl.textContent = new Date().getFullYear();
 
+  function safeDecode(v) {
+    try {
+      return decodeURIComponent(String(v || ''));
+    } catch {
+      return String(v || '');
+    }
+  }
+
   function escapeHtml(value) {
     var div = document.createElement('div');
     div.textContent = value == null ? '' : String(value);
@@ -90,16 +98,23 @@
   }
 
   var currentPath = window.location.pathname;
-  if (!pathParam && currentPath.startsWith('/post/') && currentPath.length > 6) {
-    pathParam = '/' + decodeURIComponent(currentPath.slice(6)).replace(/^\/+/, '');
-    if (!slug) {
-      slug = pathParam.split('/').pop().replace(/\.html$/i, '');
+  if (!pathParam) {
+    if (currentPath.startsWith('/post/') && currentPath.length > 6) {
+      pathParam = '/' + safeDecode(currentPath.slice(6)).replace(/^\/+/, '');
+    } else if (/^\/\d{4}\/\d{2}\/.+/i.test(currentPath)) {
+      pathParam = safeDecode(currentPath);
+    } else if (
+      currentPath.endsWith('.html') &&
+      !['/post.html', '/index.html', '/admin.html', '/posts.html'].includes(currentPath.toLowerCase())
+    ) {
+      pathParam = safeDecode(currentPath);
     }
-  } else if (!pathParam && currentPath.endsWith('.html') && !['/post.html', '/index.html', '/admin.html', '/posts.html'].includes(currentPath.toLowerCase())) {
-    pathParam = decodeURIComponent(currentPath);
-    if (!slug) {
-      slug = pathParam.split('/').pop().replace(/\.html$/i, '');
-    }
+  }
+
+  if (!slug && pathParam) {
+    var parts = pathParam.split('/').filter(Boolean);
+    var lastSeg = parts.length ? parts[parts.length - 1] : '';
+    slug = safeDecode(lastSeg).replace(/\.html$/i, '').trim();
   }
 
   var queryParts = [];
