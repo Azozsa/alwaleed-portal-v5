@@ -73,12 +73,13 @@ function stripPostPrefix(rawPath) {
   return normalizePath(rawPath).replace(/^\/post(?=\/|$)/i, "") || "/";
 }
 
-function formatPublicPostPath(rawPath, slug, id) {
+function buildDirectPostUrl(rawPath, slug, id) {
   const clean = stripPostPrefix(rawPath);
+  const safeSlug = encodeURIComponent(String(slug || id || "1").trim());
   if (clean && clean !== "/") {
-    return "/post" + clean;
+    return `/post.html?slug=${safeSlug}&path=${encodeURIComponent(clean)}`;
   }
-  return "/post.html?slug=" + encodeURIComponent(slug || id || "1");
+  return `/post.html?slug=${safeSlug}`;
 }
 
 function extractLookupTarget(rawSlug, rawPath) {
@@ -208,6 +209,24 @@ export default {
       }
     }
 
+    if (pathname === "/robots.txt") {
+      const robotsTxt = [
+        "User-agent: *",
+        "Allow: /",
+        "Disallow: /admin",
+        "Disallow: /admin.html",
+        `Sitemap: ${url.origin}/sitemap.xml`
+      ].join("\n");
+
+      return new Response(robotsTxt, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Cache-Control": "public, max-age=3600"
+        }
+      });
+    }
+
     if (pathname === "/admin.html" || pathname === "/admin") {
       const loginUrl = new URL("/admin.html", url.origin);
       const res = await env.ASSETS.fetch(new Request(loginUrl.toString(), request));
@@ -226,18 +245,23 @@ export default {
       const origin = url.origin;
       const urls = [
         `<url><loc>${origin}/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>`,
-        `<url><loc>${origin}/?lang=en</loc><changefreq>daily</changefreq><priority>0.95</priority></url>`,
         `<url><loc>${origin}/posts.html</loc><changefreq>daily</changefreq><priority>0.90</priority></url>`
       ];
       for (const p of posts) {
-        const postLoc = `${origin}${formatPublicPostPath(p.bloggerPath, p.slug, p.id)}`;
-        const enLoc = postLoc.includes("?") ? `${postLoc}&amp;lang=en` : `${postLoc}?lang=en`;
-        urls.push(`<url><loc>${postLoc}</loc><lastmod>${p.createdAt || "2026-01-01"}</lastmod><changefreq>weekly</changefreq><priority>0.85</priority></url>`);
-        urls.push(`<url><loc>${enLoc}</loc><lastmod>${p.createdAt || "2026-01-01"}</lastmod><changefreq>weekly</changefreq><priority>0.80</priority></url>`);
+        const directPath = buildDirectPostUrl(p.bloggerPath, p.slug, p.id).replace(/&/g, "&amp;");
+        const postLoc = `${origin}${directPath}`;
+        const enLoc = `${postLoc}&amp;lang=en`;
+        const lastmod = String(p.createdAt || new Date().toISOString().slice(0, 10)).slice(0, 10);
+        urls.push(`<url><loc>${postLoc}</loc><lastmod>${lastmod}</lastmod><changefreq>weekly</changefreq><priority>0.85</priority></url>`);
+        urls.push(`<url><loc>${enLoc}</loc><lastmod>${lastmod}</lastmod><changefreq>weekly</changefreq><priority>0.80</priority></url>`);
       }
       const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>`;
       return new Response(xml, {
-        headers: { "Content-Type": "application/xml; charset=utf-8" }
+        status: 200,
+        headers: {
+          "Content-Type": "application/xml; charset=utf-8",
+          "Cache-Control": "public, max-age=1800"
+        }
       });
     }
 
