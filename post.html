@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html dir="rtl" lang="ar">
 <head>
@@ -49,31 +48,34 @@
 </footer>
 
 <script>
-document.getElementById('year').textContent = new Date().getFullYear();
+(function () {
+  'use strict';
 
-function escapeHtml(value) {
-  var div = document.createElement('div');
-  div.textContent = value == null ? '' : String(value);
-  return div.innerHTML;
-}
+  var yearEl = document.getElementById('year');
+  if (yearEl) yearEl.textContent = new Date().getFullYear();
 
-function sanitizeUrl(url) {
-  var u = String(url || '').trim();
-  if (!u) return '';
-  if (/^https?:\/\//i.test(u) || u.startsWith('/')) return u;
-  return '';
-}
-
-function formatPostLink(rawPath, fallbackSlug) {
-  var p = String(rawPath || '').trim().replace(/^https?:\/\/[^/]+/i, '');
-  var cleanSub = p.replace(/^\/?post\//i, '').replace(/^\/+/, '');
-  if (cleanSub) {
-    return '/post/' + cleanSub;
+  function escapeHtml(value) {
+    var div = document.createElement('div');
+    div.textContent = value == null ? '' : String(value);
+    return div.innerHTML;
   }
-  return '/post.html?slug=' + encodeURIComponent(fallbackSlug || '');
-}
 
-(async function () {
+  function sanitizeUrl(url) {
+    var u = String(url || '').trim();
+    if (!u) return '';
+    if (/^https?:\/\//i.test(u) || u.startsWith('/')) return u;
+    return '';
+  }
+
+  function formatPostLink(rawPath, fallbackSlug) {
+    var p = String(rawPath || '').trim().replace(/^https?:\/\/[^/]+/i, '');
+    var cleanSub = p.replace(/^\/?post\//i, '').replace(/^\/+/, '');
+    if (cleanSub) {
+      return '/post/' + cleanSub;
+    }
+    return '/post.html?slug=' + encodeURIComponent(fallbackSlug || '');
+  }
+
   var params = new URLSearchParams(window.location.search);
   var slug = (params.get('slug') || '').trim();
   var pathParam = (params.get('path') || '').trim();
@@ -107,93 +109,98 @@ function formatPostLink(rawPath, fallbackSlug) {
   var apiUrl = '/api/posts' + (queryParts.length ? '?' + queryParts.join('&') : '');
   var container = document.getElementById('postContainer');
 
-  try {
-    var res = await fetch(apiUrl);
-    var data = await res.json();
-    var post = data.post;
-    var related = data.related || [];
-    var fallbackUsed = Boolean(data.fallback);
+  fetch(apiUrl)
+    .then(function (res) { return res.json(); })
+    .then(function (data) {
+      var post = data.post;
+      var related = data.related || [];
+      var fallbackUsed = Boolean(data.fallback);
 
-    if (!post) {
+      if (!post) {
+        container.innerHTML =
+          '<div style="text-align:center;padding:40px 10px;">' +
+          '<h2>' + (isEn ? 'No Articles Published Yet' : 'لا توجد مقالات منشورة حالياً') + '</h2>' +
+          '<p style="margin:10px 0 20px;color:#4a5d54;">' + (isEn ? 'Return to the home page to browse available sections.' : 'يمكنك العودة للصفحة الرئيسية أو استعراض الأقسام المتاحة.') + '</p>' +
+          '<a href="/" class="btn-apply">' + (isEn ? 'Back to Home' : 'العودة للرئيسية') + '</a>' +
+          '</div>';
+        return;
+      }
+
+      var title = isEn ? (post.titleEn || post.title) : post.title;
+      var excerpt = isEn ? (post.excerptEn || post.excerpt) : post.excerpt;
+      var content = isEn ? (post.contentEn || post.content) : post.content;
+      var kws = isEn && Array.isArray(post.keywordsEn) && post.keywordsEn.length ? post.keywordsEn : (post.keywords || []);
+      var safeImg = sanitizeUrl(post.image);
+      var postUrl = formatPostLink(post.bloggerPath, post.slug || post.id);
+
+      document.title = title + (isEn ? ' - Alwaleed Philanthropies' : ' - مؤسسة الوليد للإنسانية');
+      var pageTitleEl = document.getElementById('pageTitle');
+      if (pageTitleEl) pageTitleEl.textContent = document.title;
+      var metaDescEl = document.getElementById('metaDescription');
+      if (metaDescEl) metaDescEl.setAttribute('content', excerpt || title);
+      var metaKwEl = document.getElementById('metaKeywords');
+      if (metaKwEl && kws.length) {
+        metaKwEl.setAttribute('content', kws.join(', '));
+      }
+      var canonEl = document.getElementById('canonicalLink');
+      if (canonEl) canonEl.setAttribute('href', window.location.origin + postUrl);
+
+      var ld = {
+        "@context": "https://schema.org",
+        "@type": "Article",
+        "headline": title,
+        "description": excerpt,
+        "image": safeImg ? [safeImg] : [],
+        "datePublished": post.createdAt || "",
+        "keywords": kws.join(", ")
+      };
+      var ldScript = document.createElement('script');
+      ldScript.type = 'application/ld+json';
+      ldScript.textContent = JSON.stringify(ld);
+      document.head.appendChild(ldScript);
+
+      var kwHtml = kws.map(function (k) {
+        return '<a class="kw-badge" href="/?keyword=' + encodeURIComponent(k) + (isEn ? '&lang=en' : '') + '">#' + escapeHtml(k) + '</a>';
+      }).join('');
+
+      var relatedHtml = '';
+      if (related.length) {
+        relatedHtml =
+          '<div class="related-posts-section"><h3 class="related-main-title">' +
+          (isEn ? 'Related Articles' : 'شاهد أيضاً') +
+          '</h3><div class="related-grid">' +
+          related.map(function (r) {
+            var rUrl = formatPostLink(r.bloggerPath, r.slug || r.id) + (isEn ? '?lang=en' : '');
+            var rTitle = isEn ? (r.titleEn || r.title) : r.title;
+            var rImg = sanitizeUrl(r.image);
+            var imgTag = rImg ? '<div class="related-img-holder"><img src="' + escapeHtml(rImg) + '" alt="' + escapeHtml(rTitle) + '" loading="lazy"/></div>' : '';
+            return '<a class="related-card" href="' + escapeHtml(rUrl) + '">' +
+              imgTag +
+              '<div class="related-title">' + escapeHtml(rTitle) + '</div>' +
+            '</a>';
+          }).join('') +
+          '</div></div>';
+      }
+
+      var noticeHtml = fallbackUsed
+        ? '<div style="background:#fef3c7;color:#92400e;padding:10px 14px;border-radius:10px;margin-bottom:16px;font-size:13px;font-weight:700;">' +
+          (isEn ? 'Requested link was not found; showing the latest published article.' : 'الرابط المطلوب غير مطابق لمقال محدد؛ تم عرض أحدث مقال منشور تلقائياً.') +
+          '</div>'
+        : '';
+
       container.innerHTML =
-        '<div style="text-align:center;padding:40px 10px;">' +
-        '<h2>' + (isEn ? 'No Articles Published Yet' : 'لا توجد مقالات منشورة حالياً') + '</h2>' +
-        '<p style="margin:10px 0 20px;color:#4a5d54;">' + (isEn ? 'Return to the home page to browse available sections.' : 'يمكنك العودة للصفحة الرئيسية أو استعراض الأقسام المتاحة.') + '</p>' +
-        '<a href="/" class="btn-apply">' + (isEn ? 'Back to Home' : 'العودة للرئيسية') + '</a>' +
-        '</div>';
-      return;
-    }
-
-    var title = isEn ? (post.titleEn || post.title) : post.title;
-    var excerpt = isEn ? (post.excerptEn || post.excerpt) : post.excerpt;
-    var content = isEn ? (post.contentEn || post.content) : post.content;
-    var kws = isEn && Array.isArray(post.keywordsEn) && post.keywordsEn.length ? post.keywordsEn : (post.keywords || []);
-    var safeImg = sanitizeUrl(post.image);
-    var postUrl = formatPostLink(post.bloggerPath, post.slug || post.id);
-
-    document.title = title + (isEn ? ' - Alwaleed Philanthropies' : ' - مؤسسة الوليد للإنسانية');
-    document.getElementById('pageTitle').textContent = document.title;
-    document.getElementById('metaDescription').setAttribute('content', excerpt || title);
-    if (kws.length) {
-      document.getElementById('metaKeywords').setAttribute('content', kws.join(', '));
-    }
-    document.getElementById('canonicalLink').setAttribute('href', window.location.origin + postUrl);
-
-    var ld = {
-      "@context": "https://schema.org",
-      "@type": "Article",
-      "headline": title,
-      "description": excerpt,
-      "image": safeImg ? [safeImg] : [],
-      "datePublished": post.createdAt || "",
-      "keywords": kws.join(", ")
-    };
-    var ldScript = document.createElement('script');
-    ldScript.type = 'application/ld+json';
-    ldScript.textContent = JSON.stringify(ld);
-    document.head.appendChild(ldScript);
-
-    var kwHtml = kws.map(function (k) {
-      return '<a class="kw-badge" href="/?keyword=' + encodeURIComponent(k) + (isEn ? '&lang=en' : '') + '">#' + escapeHtml(k) + '</a>';
-    }).join('');
-
-    var relatedHtml = '';
-    if (related.length) {
-      relatedHtml =
-        '<div class="related-posts-section"><h3 class="related-main-title">' +
-        (isEn ? 'Related Articles' : 'شاهد أيضاً') +
-        '</h3><div class="related-grid">' +
-        related.map(function (r) {
-          var rUrl = formatPostLink(r.bloggerPath, r.slug || r.id) + (isEn ? '?lang=en' : '');
-          var rTitle = isEn ? (r.titleEn || r.title) : r.title;
-          var rImg = sanitizeUrl(r.image);
-          var imgTag = rImg ? '<div class="related-img-holder"><img src="' + escapeHtml(rImg) + '" alt="' + escapeHtml(rTitle) + '" loading="lazy"/></div>' : '';
-          return '<a class="related-card" href="' + escapeHtml(rUrl) + '">' +
-            imgTag +
-            '<div class="related-title">' + escapeHtml(rTitle) + '</div>' +
-          '</a>';
-        }).join('') +
-        '</div></div>';
-    }
-
-    var noticeHtml = fallbackUsed
-      ? '<div style="background:#fef3c7;color:#92400e;padding:10px 14px;border-radius:10px;margin-bottom:16px;font-size:13px;font-weight:700;">' +
-        (isEn ? 'Requested link was not found; showing the latest published article.' : 'الرابط المطلوب غير مطابق لمقال محدد؛ تم عرض أحدث مقال منشور تلقائياً.') +
-        '</div>'
-      : '';
-
-    container.innerHTML =
-      noticeHtml +
-      '<h1 class="single-post-title" itemprop="headline">' + escapeHtml(title) + '</h1>' +
-      '<div class="post-meta"><span>' + (isEn ? 'Published: ' : 'تاريخ النشر: ') + escapeHtml(post.createdAt || '') + '</span></div>' +
-      (safeImg ? '<img class="single-post-featured" src="' + escapeHtml(safeImg) + '" alt="' + escapeHtml(title) + '" />' : '') +
-      '<div class="single-post-body" itemprop="articleBody">' + (content || '') + '</div>' +
-      '<div style="margin-top:25px;padding-top:15px;border-top:1px solid #dce8e1;"><strong style="display:block;margin-bottom:8px;font-size:14px;">' + (isEn ? 'Keywords:' : 'الكلمات المفتاحية المرتبطة:') + '</strong><div class="article-keywords">' + kwHtml + '</div></div>' +
-      '<div style="margin-top:25px;text-align:center;"><a href="/#apply" class="btn-apply">' + (isEn ? 'Apply For Assistance Now' : 'تقديم طلب مساعدة الآن') + '</a></div>' +
-      relatedHtml;
-  } catch (e) {
-    container.innerHTML = '<p style="text-align:center;color:#dc2626;">تعذر تحميل المقال حالياً.</p>';
-  }
+        noticeHtml +
+        '<h1 class="single-post-title" itemprop="headline">' + escapeHtml(title) + '</h1>' +
+        '<div class="post-meta"><span>' + (isEn ? 'Published: ' : 'تاريخ النشر: ') + escapeHtml(post.createdAt || '') + '</span></div>' +
+        (safeImg ? '<img class="single-post-featured" src="' + escapeHtml(safeImg) + '" alt="' + escapeHtml(title) + '" />' : '') +
+        '<div class="single-post-body" itemprop="articleBody">' + (content || '') + '</div>' +
+        '<div style="margin-top:25px;padding-top:15px;border-top:1px solid #dce8e1;"><strong style="display:block;margin-bottom:8px;font-size:14px;">' + (isEn ? 'Keywords:' : 'الكلمات المفتاحية المرتبطة:') + '</strong><div class="article-keywords">' + kwHtml + '</div></div>' +
+        '<div style="margin-top:25px;text-align:center;"><a href="/#apply" class="btn-apply">' + (isEn ? 'Apply For Assistance Now' : 'تقديم طلب مساعدة الآن') + '</a></div>' +
+        relatedHtml;
+    })
+    .catch(function () {
+      container.innerHTML = '<p style="text-align:center;color:#dc2626;">تعذر تحميل المقال حالياً.</p>';
+    });
 })();
 </script>
 </body>
