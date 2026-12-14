@@ -40,7 +40,7 @@
     <div class="form-group">
       <input id="adminPassInput" placeholder="أدخل كلمة مرور الإدارة" type="password" />
     </div>
-    <button class="btn" id="loginBtn" style="width:100%;">دخول اللوحة</button>
+    <button class="btn" id="loginBtn" style="width:100%;" type="button">دخول اللوحة</button>
     <p id="loginMsg" style="color:#dc2626;margin-top:12px;font-size:14px;"></p>
   </div>
 
@@ -85,7 +85,7 @@
         <label>English Meta Description</label>
         <input dir="ltr" id="setDescriptionEn" type="text" />
       </div>
-      <button class="btn" id="saveSettingsBtn">حفظ الإعدادات وتحديث الموقع فوراً</button>
+      <button class="btn" id="saveSettingsBtn" type="button">حفظ الإعدادات وتحديث الموقع فوراً</button>
       <span id="settingsMsg" style="margin-right:12px;font-weight:700;color:#007a4d;"></span>
     </div>
 
@@ -144,7 +144,7 @@
         </div>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <button class="btn" id="savePostBtn">نشر / حفظ المقال</button>
+        <button class="btn" id="savePostBtn" type="button">نشر / حفظ المقال</button>
         <button class="btn" id="resetPostBtn" style="background:#64748b;" type="button">إلغاء التعديل / مقال جديد</button>
       </div>
       <p id="postMsg" style="margin-top:10px;font-weight:700;color:#007a4d;"></p>
@@ -155,7 +155,7 @@
       <h2>3. نقل منشورات بلوجر دفعة واحدة (XML)</h2>
       <p style="font-size:13px;color:#4a5d54;margin-bottom:12px;">ارفع ملف النسخة الاحتياطية المستخرج من بلوجر (<strong>Settings → Back up content</strong>) وسيتم استيراد جميع المقالات المنشورة مع الحفاظ على روابطها القديمة وتجنب التكرار.</p>
       <div class="form-group">
-       <input accept=".xml,.atom,text/xml,application/atom+xml" id="bloggerXmlFile" type="file" />
+        <input accept=".xml,.atom,text/xml,application/atom+xml" id="bloggerXmlFile" type="file" />
       </div>
       <button class="btn" id="importXmlBtn" style="background:#0284c7;" type="button">استيراد ونشر جميع منشورات بلوجر الآن</button>
       <p id="xmlImportMsg" style="margin-top:10px;font-weight:700;color:#007a4d;"></p>
@@ -170,284 +170,312 @@
 </div>
 
 <script>
-var adminPassword = '';
-var currentPosts = [];
+(function () {
+  'use strict';
 
-function escapeHtml(v) {
-  var d = document.createElement('div');
-  d.textContent = v == null ? '' : String(v);
-  return d.innerHTML;
-}
+  var adminPassword = '';
+  var currentPosts = [];
 
-async function doLogin() {
-  adminPassword = document.getElementById('adminPassInput').value.trim();
-  if (!adminPassword) return;
-  var res = await fetch('/api/admin/login', {
-    method: 'POST',
-    headers: { 'X-Admin-Password': adminPassword }
-  });
-  var data = await res.json();
-  if (!res.ok) {
-    document.getElementById('loginMsg').textContent = data.error || 'خطأ في الدخول';
-    return;
-  }
-  document.getElementById('loginCard').style.display = 'none';
-  document.getElementById('dashboard').style.display = 'block';
-
-  var badge = document.getElementById('kvStatusBadge');
-  if (data.kvConnected) {
-    badge.textContent = 'متصل بـ Cloudflare KV بنجاح (الحفظ الدائم مفعل)';
-    badge.style.background = '#d1fae5';
-    badge.style.color = '#065f46';
-  } else {
-    badge.textContent = 'تنبيه: يرجى ربط KV Namespace باسم SITE_KV في إعدادات Cloudflare لحفظ التعديلات';
+  function escapeHtml(v) {
+    var d = document.createElement('div');
+    d.textContent = v == null ? '' : String(v);
+    return d.innerHTML;
   }
 
-  fillSettings(data.settings);
-  renderPostsList(data.posts || []);
-}
-
-document.getElementById('loginBtn').addEventListener('click', doLogin);
-document.getElementById('adminPassInput').addEventListener('keydown', function (e) {
-  if (e.key === 'Enter') doLogin();
-});
-
-function fillSettings(s) {
-  if (!s) return;
-  document.getElementById('setWhatsapp').value = s.whatsappNumber || '';
-  document.getElementById('setWaMsg').value = s.defaultWhatsappMsg || '';
-  document.getElementById('setKeywords').value = s.siteKeywords || '';
-  document.getElementById('setKeywordsEn').value = s.siteKeywordsEn || '';
-  document.getElementById('setDescription').value = s.siteDescription || '';
-  document.getElementById('setDescriptionEn').value = s.siteDescriptionEn || '';
-}
-
-document.getElementById('saveSettingsBtn').addEventListener('click', async function () {
-  var payload = {
-    whatsappNumber: document.getElementById('setWhatsapp').value,
-    defaultWhatsappMsg: document.getElementById('setWaMsg').value,
-    siteKeywords: document.getElementById('setKeywords').value,
-    siteKeywordsEn: document.getElementById('setKeywordsEn').value,
-    siteDescription: document.getElementById('setDescription').value,
-    siteDescriptionEn: document.getElementById('setDescriptionEn').value
-  };
-  var res = await fetch('/api/admin/settings', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Admin-Password': adminPassword },
-    body: JSON.stringify(payload)
-  });
-  var data = await res.json();
-  var msg = document.getElementById('settingsMsg');
-  if (res.ok) {
-    msg.style.color = '#007a4d';
-    msg.textContent = 'تم حفظ الإعدادات وتحديث الموقع فوراً!';
-  } else {
-    msg.style.color = '#dc2626';
-    msg.textContent = data.error || 'فشل الحفظ';
-  }
-});
-
-function renderPostsList(posts) {
-  currentPosts = posts;
-  document.getElementById('postsCount').textContent = posts.length;
-  var list = document.getElementById('postsList');
-  if (!posts.length) {
-    list.innerHTML = '<p style="color:#4a5d54;">لا توجد منشورات بعد.</p>';
-    return;
-  }
-  list.innerHTML = posts.map(function (p) {
-    return '<div class="post-row">' +
-      '<div><strong>' + escapeHtml(p.title) + '</strong><br><span style="font-size:12px;color:#4a5d54;" dir="ltr">' + escapeHtml(p.bloggerPath || '') + '</span></div>' +
-      '<div style="display:flex;gap:8px;"><button class="btn btn-edit" onclick="editPost(\'' + escapeHtml(p.id) + '\')">تعديل</button><button class="btn btn-danger" onclick="deletePost(\'' + escapeHtml(p.id) + '\')">حذف</button></div>' +
-    '</div>';
-  }).join('');
-}
-
-window.editPost = function (id) {
-  var p = currentPosts.find(function (x) { return String(x.id) === String(id); });
-  if (!p) return;
-  document.getElementById('formHeading').textContent = 'تعديل المقال: ' + p.title;
-  document.getElementById('postId').value = p.id;
-  document.getElementById('postTitle').value = p.title || '';
-  document.getElementById('postTitleEn').value = p.titleEn || '';
-  document.getElementById('postBloggerPath').value = p.bloggerPath || '';
-  document.getElementById('postImage').value = p.image || '';
-  document.getElementById('postKeywords').value = (p.keywords || []).join(', ');
-  document.getElementById('postKeywordsEn').value = (p.keywordsEn || []).join(', ');
-  document.getElementById('postExcerpt').value = p.excerpt || '';
-  document.getElementById('postExcerptEn').value = p.excerptEn || '';
-  document.getElementById('postContent').value = p.content || '';
-  document.getElementById('postContentEn').value = p.contentEn || '';
-  window.scrollTo({ top: 300, behavior: 'smooth' });
-};
-
-document.getElementById('resetPostBtn').addEventListener('click', function () {
-  document.getElementById('formHeading').textContent = '2. نشر مقال جديد (عربي + إنجليزي + رابط بلوجر القديم)';
-  ['postId','postTitle','postTitleEn','postBloggerPath','postImage','postKeywords','postKeywordsEn','postExcerpt','postExcerptEn','postContent','postContentEn'].forEach(function (id) {
-    document.getElementById(id).value = '';
-  });
-});
-
-document.getElementById('savePostBtn').addEventListener('click', async function () {
-  var title = document.getElementById('postTitle').value.trim();
-  if (!title) { alert('يرجى إدخال عنوان المقال'); return; }
-  var payload = {
-    id: document.getElementById('postId').value || undefined,
-    title: title,
-    titleEn: document.getElementById('postTitleEn').value.trim(),
-    bloggerPath: document.getElementById('postBloggerPath').value.trim(),
-    image: document.getElementById('postImage').value.trim(),
-    keywords: document.getElementById('postKeywords').value,
-    keywordsEn: document.getElementById('postKeywordsEn').value,
-    excerpt: document.getElementById('postExcerpt').value.trim(),
-    excerptEn: document.getElementById('postExcerptEn').value.trim(),
-    content: document.getElementById('postContent').value.trim(),
-    contentEn: document.getElementById('postContentEn').value.trim()
-  };
-  var res = await fetch('/api/admin/posts', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Admin-Password': adminPassword },
-    body: JSON.stringify(payload)
-  });
-  var data = await res.json();
-  var msg = document.getElementById('postMsg');
-  if (res.ok) {
-    msg.style.color = '#007a4d';
-    msg.textContent = 'تم حفظ ونشر المقال بنجاح!';
-    renderPostsList(data.posts || []);
-    document.getElementById('resetPostBtn').click();
-  } else {
-    msg.style.color = '#dc2626';
-    msg.textContent = data.error || 'فشل الحفظ';
-  }
-});
-
-// سكربت استيراد ملف النسخة الاحتياطية لبلوجر XML دفعة واحدة
-document.getElementById('importXmlBtn').addEventListener('click', async function () {
-  var btn = this;
-  var fileInput = document.getElementById('bloggerXmlFile');
-  var msg = document.getElementById('xmlImportMsg');
-  if (!fileInput.files || !fileInput.files[0]) {
-    alert('يرجى اختيار ملف XML أو Atom الخاص ببلوجر أولاً');
-    return;
+  function escapeAttr(v) {
+    return escapeHtml(v).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
-  btn.disabled = true;
-  msg.style.color = '#0284c7';
-  msg.textContent = 'جاري تحليل ملف بلوجر واستخراج المقالات...';
+  async function doLogin() {
+    var passInput = document.getElementById('adminPassInput');
+    adminPassword = passInput ? passInput.value.trim() : '';
+    if (!adminPassword) return;
 
-  try {
-    var xmlText = await fileInput.files[0].text();
-    var parser = new DOMParser();
-    var doc = parser.parseFromString(xmlText, 'text/xml');
-    var entries = Array.from(doc.getElementsByTagName('entry'));
-    var extractedPosts = [];
-
-    for (var i = 0; i < entries.length; i++) {
-      var entry = entries[i];
-
-      var categories = Array.from(entry.getElementsByTagName('category'));
-      var termStrings = categories.map(function (c) { return (c.getAttribute('term') || '').toLowerCase(); });
-      var isNonPost = termStrings.some(function (t) {
-        return t.indexOf('#settings') !== -1 || t.indexOf('#template') !== -1 || t.indexOf('#comment') !== -1;
-      });
-      if (isNonPost) continue;
-
-      var draftEl = entry.getElementsByTagName('app:draft')[0] || entry.getElementsByTagName('draft')[0];
-      var statusEl = entry.getElementsByTagName('blogger:status')[0];
-      if (draftEl && draftEl.textContent.trim().toLowerCase() === 'yes') continue;
-      if (statusEl && statusEl.textContent.trim().toUpperCase() === 'DRAFT') continue;
-
-      var titleEl = entry.getElementsByTagName('title')[0];
-      var contentEl = entry.getElementsByTagName('content')[0] || entry.getElementsByTagName('summary')[0];
-      var pubEl = entry.getElementsByTagName('published')[0] || entry.getElementsByTagName('updated')[0];
-      var filenameEl = entry.getElementsByTagName('blogger:filename')[0];
-      var links = Array.from(entry.getElementsByTagName('link'));
-      var altLink = links.find(function (l) { return l.getAttribute('rel') === 'alternate'; });
-
-      var title = titleEl ? titleEl.textContent.trim() : '';
-      var content = contentEl ? contentEl.textContent.trim() : '';
-      if (!title && !content) continue;
-      if (!title) title = 'مقال مستورد من بلوجر';
-
-      var bloggerPath = '';
-      if (filenameEl && filenameEl.textContent.trim()) {
-        bloggerPath = filenameEl.textContent.trim();
-        if (!bloggerPath.startsWith('/')) bloggerPath = '/' + bloggerPath;
-      } else if (altLink && altLink.getAttribute('href')) {
-        try {
-          var parsedHref = new URL(altLink.getAttribute('href'), window.location.origin);
-          if (parsedHref.pathname && parsedHref.pathname !== '/') {
-            bloggerPath = decodeURIComponent(parsedHref.pathname);
-          }
-        } catch (e) {}
-      }
-
-      var tempDiv = document.createElement('div');
-      tempDiv.innerHTML = content;
-      tempDiv.querySelectorAll('response-element, link-block').forEach(function (el) { el.remove(); });
-      var firstImg = tempDiv.querySelector('img');
-      var imgSrc = firstImg ? (firstImg.getAttribute('src') || '') : '';
-      var plainText = (tempDiv.textContent || '').replace(/\s+/g, ' ').trim();
-      var excerpt = plainText.slice(0, 175) + (plainText.length > 175 ? '...' : '');
-
-      var tags = categories
-        .map(function (c) { return c.getAttribute('term') || ''; })
-        .filter(function (t) { return t && t.indexOf('http') !== 0 && t.indexOf('#') !== 0; });
-
-      extractedPosts.push({
-        title: title,
-        bloggerPath: bloggerPath,
-        image: imgSrc,
-        keywords: tags.length ? tags : ['مؤسسة الوليد للإنسانية'],
-        excerpt: excerpt,
-        content: tempDiv.innerHTML || content,
-        createdAt: pubEl ? pubEl.textContent.slice(0, 10) : new Date().toISOString().slice(0, 10)
-      });
-    }
-
-    if (!extractedPosts.length) {
-      msg.style.color = '#dc2626';
-      msg.textContent = 'لم يتم العثور على مقالات منشورة صالحة داخل هذا الملف.';
-      btn.disabled = false;
+    var res = await fetch('/api/admin/login', {
+      method: 'POST',
+      headers: { 'X-Admin-Password': adminPassword }
+    });
+    var data = await res.json();
+    if (!res.ok) {
+      document.getElementById('loginMsg').textContent = data.error || 'خطأ في الدخول';
       return;
     }
 
-    msg.textContent = 'تم استخراج ' + extractedPosts.length + ' مقالاً، جاري حفظها في Cloudflare KV...';
+    document.getElementById('loginCard').style.display = 'none';
+    document.getElementById('dashboard').style.display = 'block';
 
-    var res = await fetch('/api/admin/import-bulk', {
+    var badge = document.getElementById('kvStatusBadge');
+    if (data.kvConnected) {
+      badge.textContent = 'متصل بـ Cloudflare KV بنجاح (الحفظ الدائم مفعل)';
+      badge.style.background = '#d1fae5';
+      badge.style.color = '#065f46';
+    } else {
+      badge.textContent = 'تنبيه: يرجى ربط KV Namespace باسم SITE_KV في إعدادات Cloudflare لحفظ التعديلات';
+    }
+
+    fillSettings(data.settings);
+    renderPostsList(data.posts || []);
+  }
+
+  document.getElementById('loginBtn').addEventListener('click', doLogin);
+  document.getElementById('adminPassInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') doLogin();
+  });
+
+  function fillSettings(s) {
+    if (!s) return;
+    document.getElementById('setWhatsapp').value = s.whatsappNumber || '';
+    document.getElementById('setWaMsg').value = s.defaultWhatsappMsg || '';
+    document.getElementById('setKeywords').value = s.siteKeywords || '';
+    document.getElementById('setKeywordsEn').value = s.siteKeywordsEn || '';
+    document.getElementById('setDescription').value = s.siteDescription || '';
+    document.getElementById('setDescriptionEn').value = s.siteDescriptionEn || '';
+  }
+
+  document.getElementById('saveSettingsBtn').addEventListener('click', async function () {
+    var payload = {
+      whatsappNumber: document.getElementById('setWhatsapp').value,
+      defaultWhatsappMsg: document.getElementById('setWaMsg').value,
+      siteKeywords: document.getElementById('setKeywords').value,
+      siteKeywordsEn: document.getElementById('setKeywordsEn').value,
+      siteDescription: document.getElementById('setDescription').value,
+      siteDescriptionEn: document.getElementById('setDescriptionEn').value
+    };
+    var res = await fetch('/api/admin/settings', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Admin-Password': adminPassword },
-      body: JSON.stringify({ posts: extractedPosts })
+      body: JSON.stringify(payload)
     });
     var data = await res.json();
-
+    var msg = document.getElementById('settingsMsg');
     if (res.ok) {
-      renderPostsList(data.posts || []);
       msg.style.color = '#007a4d';
-      msg.textContent = 'اكتمل الاستيراد بنجاح! تمت إضافة ' + data.addedCount + ' مقالاً جديداً' +
-        (data.skippedCount ? ' (وتم تخطي ' + data.skippedCount + ' مقالاً مكرراً).' : '.');
+      msg.textContent = 'تم حفظ الإعدادات وتحديث الموقع فوراً!';
     } else {
       msg.style.color = '#dc2626';
-      msg.textContent = data.error || 'فشل حفظ المقالات المستوردة';
+      msg.textContent = data.error || 'فشل الحفظ';
     }
-  } catch (err) {
-    msg.style.color = '#dc2626';
-    msg.textContent = 'حدث خطأ أثناء قراءة الملف: ' + err.message;
-  } finally {
-    btn.disabled = false;
-  }
-});
-
-window.deletePost = async function (id) {
-  if (!confirm('هل أنت متأكد من حذف هذا المقال؟')) return;
-  var res = await fetch('/api/admin/posts?id=' + encodeURIComponent(id), {
-    method: 'DELETE',
-    headers: { 'X-Admin-Password': adminPassword }
   });
-  var data = await res.json();
-  if (res.ok) { renderPostsList(data.posts || []); }
-};
+
+  function renderPostsList(posts) {
+    currentPosts = Array.isArray(posts) ? posts : [];
+    document.getElementById('postsCount').textContent = currentPosts.length;
+    var list = document.getElementById('postsList');
+    if (!currentPosts.length) {
+      list.innerHTML = '<p style="color:#4a5d54;">لا توجد منشورات بعد.</p>';
+      return;
+    }
+    list.innerHTML = currentPosts.map(function (p) {
+      var safeId = escapeAttr(p.id);
+      return '<div class="post-row">' +
+        '<div><strong>' + escapeHtml(p.title) + '</strong><br><span style="font-size:12px;color:#4a5d54;" dir="ltr">' + escapeHtml(p.bloggerPath || '') + '</span></div>' +
+        '<div style="display:flex;gap:8px;">' +
+          '<button class="btn btn-edit" data-action="edit" data-id="' + safeId + '" type="button">تعديل</button>' +
+          '<button class="btn btn-danger" data-action="delete" data-id="' + safeId + '" type="button">حذف</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  document.getElementById('postsList').addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-action]');
+    if (!btn) return;
+    var action = btn.getAttribute('data-action');
+    var id = btn.getAttribute('data-id');
+    if (action === 'edit') editPost(id);
+    if (action === 'delete') deletePost(id);
+  });
+
+  function editPost(id) {
+    var p = currentPosts.find(function (x) { return String(x.id) === String(id); });
+    if (!p) return;
+    document.getElementById('formHeading').textContent = 'تعديل المقال: ' + p.title;
+    document.getElementById('postId').value = p.id;
+    document.getElementById('postTitle').value = p.title || '';
+    document.getElementById('postTitleEn').value = p.titleEn || '';
+    document.getElementById('postBloggerPath').value = p.bloggerPath || '';
+    document.getElementById('postImage').value = p.image || '';
+    document.getElementById('postKeywords').value = (p.keywords || []).join(', ');
+    document.getElementById('postKeywordsEn').value = (p.keywordsEn || []).join(', ');
+    document.getElementById('postExcerpt').value = p.excerpt || '';
+    document.getElementById('postExcerptEn').value = p.excerptEn || '';
+    document.getElementById('postContent').value = p.content || '';
+    document.getElementById('postContentEn').value = p.contentEn || '';
+    window.scrollTo({ top: 300, behavior: 'smooth' });
+  }
+
+  document.getElementById('resetPostBtn').addEventListener('click', function () {
+    document.getElementById('formHeading').textContent = '2. نشر مقال جديد (عربي + إنجليزي + رابط بلوجر القديم)';
+    ['postId', 'postTitle', 'postTitleEn', 'postBloggerPath', 'postImage', 'postKeywords', 'postKeywordsEn', 'postExcerpt', 'postExcerptEn', 'postContent', 'postContentEn'].forEach(function (id) {
+      document.getElementById(id).value = '';
+    });
+  });
+
+  document.getElementById('savePostBtn').addEventListener('click', async function () {
+    var title = document.getElementById('postTitle').value.trim();
+    if (!title) {
+      alert('يرجى إدخال عنوان المقال');
+      return;
+    }
+    var payload = {
+      id: document.getElementById('postId').value || undefined,
+      title: title,
+      titleEn: document.getElementById('postTitleEn').value.trim(),
+      bloggerPath: document.getElementById('postBloggerPath').value.trim(),
+      image: document.getElementById('postImage').value.trim(),
+      keywords: document.getElementById('postKeywords').value,
+      keywordsEn: document.getElementById('postKeywordsEn').value,
+      excerpt: document.getElementById('postExcerpt').value.trim(),
+      excerptEn: document.getElementById('postExcerptEn').value.trim(),
+      content: document.getElementById('postContent').value.trim(),
+      contentEn: document.getElementById('postContentEn').value.trim()
+    };
+    var res = await fetch('/api/admin/posts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Admin-Password': adminPassword },
+      body: JSON.stringify(payload)
+    });
+    var data = await res.json();
+    var msg = document.getElementById('postMsg');
+    if (res.ok) {
+      msg.style.color = '#007a4d';
+      msg.textContent = 'تم حفظ ونشر المقال بنجاح!';
+      renderPostsList(data.posts || []);
+      document.getElementById('resetPostBtn').click();
+    } else {
+      msg.style.color = '#dc2626';
+      msg.textContent = data.error || 'فشل الحفظ';
+    }
+  });
+
+  document.getElementById('importXmlBtn').addEventListener('click', async function () {
+    var btn = this;
+    var fileInput = document.getElementById('bloggerXmlFile');
+    var msg = document.getElementById('xmlImportMsg');
+    if (!fileInput.files || !fileInput.files[0]) {
+      alert('يرجى اختيار ملف XML أو Atom الخاص ببلوجر أولاً');
+      return;
+    }
+
+    btn.disabled = true;
+    msg.style.color = '#0284c7';
+    msg.textContent = 'جاري تحليل ملف بلوجر واستخراج المقالات...';
+
+    try {
+      var xmlText = await fileInput.files[0].text();
+      var parser = new DOMParser();
+      var doc = parser.parseFromString(xmlText, 'text/xml');
+      var entries = Array.from(doc.getElementsByTagName('entry'));
+      var extractedPosts = [];
+
+      for (var i = 0; i < entries.length; i++) {
+        var entry = entries[i];
+
+        var categories = Array.from(entry.getElementsByTagName('category'));
+        var termStrings = categories.map(function (c) { return (c.getAttribute('term') || '').toLowerCase(); });
+        var isNonPost = termStrings.some(function (t) {
+          return t.indexOf('#settings') !== -1 || t.indexOf('#template') !== -1 || t.indexOf('#comment') !== -1;
+        });
+        if (isNonPost) continue;
+
+        var draftEl = entry.getElementsByTagName('app:draft')[0] || entry.getElementsByTagName('draft')[0];
+        var statusEl = entry.getElementsByTagName('blogger:status')[0];
+        if (draftEl && draftEl.textContent.trim().toLowerCase() === 'yes') continue;
+        if (statusEl && statusEl.textContent.trim().toUpperCase() === 'DRAFT') continue;
+
+        var titleEl = entry.getElementsByTagName('title')[0];
+        var contentEl = entry.getElementsByTagName('content')[0] || entry.getElementsByTagName('summary')[0];
+        var pubEl = entry.getElementsByTagName('published')[0] || entry.getElementsByTagName('updated')[0];
+        var filenameEl = entry.getElementsByTagName('blogger:filename')[0];
+        var links = Array.from(entry.getElementsByTagName('link'));
+        var altLink = links.find(function (l) { return l.getAttribute('rel') === 'alternate'; });
+
+        var title = titleEl ? titleEl.textContent.trim() : '';
+        var content = contentEl ? contentEl.textContent.trim() : '';
+        if (!title && !content) continue;
+        if (!title) title = 'مقال مستورد من بلوجر';
+
+        var bloggerPath = '';
+        if (filenameEl && filenameEl.textContent.trim()) {
+          bloggerPath = filenameEl.textContent.trim();
+          if (!bloggerPath.startsWith('/')) bloggerPath = '/' + bloggerPath;
+        } else if (altLink && altLink.getAttribute('href')) {
+          try {
+            var parsedHref = new URL(altLink.getAttribute('href'), window.location.origin);
+            if (parsedHref.pathname && parsedHref.pathname !== '/') {
+              bloggerPath = decodeURIComponent(parsedHref.pathname);
+            }
+          } catch (e) {}
+        }
+
+        var tempDiv = document.createElement('div');
+        tempDiv.innerHTML = content;
+        tempDiv.querySelectorAll('response-element, link-block').forEach(function (el) { el.remove(); });
+        var firstImg = tempDiv.querySelector('img');
+        var imgSrc = firstImg ? (firstImg.getAttribute('src') || '') : '';
+        var plainText = (tempDiv.textContent || '').replace(/\s+/g, ' ').trim();
+        var excerpt = plainText.slice(0, 175) + (plainText.length > 175 ? '...' : '');
+
+        var tags = categories
+          .map(function (c) { return c.getAttribute('term') || ''; })
+          .filter(function (t) { return t && t.indexOf('http') !== 0 && t.indexOf('#') !== 0; });
+
+        extractedPosts.push({
+          title: title,
+          bloggerPath: bloggerPath,
+          image: imgSrc,
+          keywords: tags.length ? tags : ['مؤسسة الوليد للإنسانية'],
+          excerpt: excerpt,
+          content: tempDiv.innerHTML || content,
+          createdAt: pubEl ? pubEl.textContent.slice(0, 10) : new Date().toISOString().slice(0, 10)
+        });
+      }
+
+      if (!extractedPosts.length) {
+        msg.style.color = '#dc2626';
+        msg.textContent = 'لم يتم العثور على مقالات منشورة صالحة داخل هذا الملف.';
+        btn.disabled = false;
+        return;
+      }
+
+      msg.textContent = 'تم استخراج ' + extractedPosts.length + ' مقالاً، جاري حفظها في Cloudflare KV...';
+
+      var res = await fetch('/api/admin/import-bulk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Admin-Password': adminPassword },
+        body: JSON.stringify({ posts: extractedPosts })
+      });
+      var data = await res.json();
+
+      if (res.ok) {
+        renderPostsList(data.posts || []);
+        msg.style.color = '#007a4d';
+        msg.textContent = 'اكتمل الاستيراد بنجاح! تمت إضافة ' + data.addedCount + ' مقالاً جديداً' +
+          (data.skippedCount ? ' (وتم تخطي ' + data.skippedCount + ' مقالاً مكرراً).' : '.');
+      } else {
+        msg.style.color = '#dc2626';
+        msg.textContent = data.error || 'فشل حفظ المقالات المستوردة';
+      }
+    } catch (err) {
+      msg.style.color = '#dc2626';
+      msg.textContent = 'حدث خطأ أثناء قراءة الملف: ' + err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  async function deletePost(id) {
+    if (!confirm('هل أنت متأكد من حذف هذا المقال؟')) return;
+    var res = await fetch('/api/admin/posts?id=' + encodeURIComponent(id), {
+      method: 'DELETE',
+      headers: { 'X-Admin-Password': adminPassword }
+    });
+    var data = await res.json();
+    if (res.ok) {
+      renderPostsList(data.posts || []);
+    }
+  }
+})();
 </script>
 </body>
 </html>
