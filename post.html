@@ -75,13 +75,28 @@
     return '';
   }
 
-  function formatPostLink(rawPath, fallbackSlug) {
-    var p = String(rawPath || '').trim().replace(/^https?:\/\/[^/]+/i, '');
-    var cleanSub = p.replace(/^\/?post\//i, '').replace(/^\/+/, '');
-    if (cleanSub) {
-      return '/post/' + cleanSub;
+  function formatPostLink(post, isEn) {
+    var rawPath = String((post && post.bloggerPath) || '').trim().replace(/^https?:\/\/[^/]+/i, '');
+    var cleanPath = rawPath.replace(/^\/?post(\/|$)/i, '/').replace(/\/+/g, '/');
+    if (cleanPath && !cleanPath.startsWith('/')) {
+      cleanPath = '/' + cleanPath;
     }
-    return '/post.html?slug=' + encodeURIComponent(fallbackSlug || '');
+
+    var slug = String((post && post.slug) || '').trim();
+    if (!slug && cleanPath) {
+      var parts = cleanPath.split('/').filter(Boolean);
+      slug = (parts[parts.length - 1] || '').replace(/\.html$/i, '');
+    }
+    if (!slug) {
+      slug = String((post && post.id) || '1').trim();
+    }
+
+    var query = [];
+    if (slug) query.push('slug=' + encodeURIComponent(slug));
+    if (cleanPath && cleanPath !== '/') query.push('path=' + encodeURIComponent(cleanPath));
+    if (isEn) query.push('lang=en');
+
+    return '/post.html' + (query.length ? '?' + query.join('&') : '');
   }
 
   var params = new URLSearchParams(window.location.search);
@@ -146,7 +161,7 @@
       var content = isEn ? (post.contentEn || post.content) : post.content;
       var kws = isEn && Array.isArray(post.keywordsEn) && post.keywordsEn.length ? post.keywordsEn : (post.keywords || []);
       var safeImg = sanitizeUrl(post.image);
-      var postUrl = formatPostLink(post.bloggerPath, post.slug || post.id);
+      var postUrl = formatPostLink(post, isEn);
 
       document.title = title + (isEn ? ' - Alwaleed Philanthropies' : ' - مؤسسة الوليد للإنسانية');
       var pageTitleEl = document.getElementById('pageTitle');
@@ -185,7 +200,7 @@
           (isEn ? 'Related Articles' : 'شاهد أيضاً') +
           '</h3><div class="related-grid">' +
           related.map(function (r) {
-            var rUrl = formatPostLink(r.bloggerPath, r.slug || r.id) + (isEn ? '?lang=en' : '');
+            var rUrl = formatPostLink(r, isEn);
             var rTitle = isEn ? (r.titleEn || r.title) : r.title;
             var rImg = sanitizeUrl(r.image);
             var imgTag = rImg ? '<div class="related-img-holder"><img src="' + escapeHtml(rImg) + '" alt="' + escapeHtml(rTitle) + '" loading="lazy"/></div>' : '';
