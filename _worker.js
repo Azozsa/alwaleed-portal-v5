@@ -53,23 +53,47 @@ function jsonResponse(data, status = 200, extraHeaders = {}) {
   });
 }
 
+function safeDecode(str) {
+  try {
+    return decodeURIComponent(String(str || ""));
+  } catch {
+    return String(str || "");
+  }
+}
+
 function normalizePath(p) {
   if (!p) return "";
-  try {
-    p = decodeURIComponent(String(p));
-  } catch {}
-  p = p.replace(/^https?:\/\/[^/]+/i, "").trim();
+  p = safeDecode(p).replace(/^https?:\/\/[^/]+/i, "").trim();
   if (!p.startsWith("/")) p = "/" + p;
   if (p.length > 1 && p.endsWith("/")) p = p.slice(0, -1);
   return p;
 }
 
+function stripPostPrefix(rawPath) {
+  return normalizePath(rawPath).replace(/^\/post(?=\/|$)/i, "") || "/";
+}
+
 function formatPublicPostPath(rawPath, slug, id) {
-  const clean = normalizePath(rawPath).replace(/^\/post(?=\/|$)/i, "");
+  const clean = stripPostPrefix(rawPath);
   if (clean && clean !== "/") {
     return "/post" + clean;
   }
   return "/post.html?slug=" + encodeURIComponent(slug || id || "1");
+}
+
+function extractLookupTarget(rawSlug, rawPath) {
+  const decodedSlug = safeDecode(rawSlug).replace(/\.html$/i, "").trim().toLowerCase();
+  const cleanPath = stripPostPrefix(rawPath).toLowerCase();
+  const cleanPathNoHtml = cleanPath.replace(/\.html$/i, "");
+  const lastSeg = (cleanPath.split("/").filter(Boolean).pop() || "").replace(/\.html$/i, "").trim().toLowerCase();
+
+  return {
+    rawSlug: String(rawSlug || "").trim(),
+    decodedSlug,
+    cleanPath,
+    cleanPathNoHtml,
+    fileSlug: lastSeg
+  };
 }
 
 function isYemenVisitor(request) {
@@ -88,7 +112,7 @@ function verifyAdminTokenOrHeader(request, env) {
   const authHeader = (request.headers.get("X-Admin-Password") || "").trim();
   const cookieHeader = request.headers.get("Cookie") || "";
   const match = cookieHeader.match(/(?:^|;\s*)admin_pass=([^;]+)/);
-  const cookiePass = match ? decodeURIComponent(match[1]) : "";
+  const cookiePass = match ? safeDecode(match[1]) : "";
   return authHeader === expected || cookiePass === expected;
 }
 
@@ -125,8 +149,8 @@ function buildPostObject(body, fallbackIndex = 0) {
     .replace(/-+/g, "-")
     .replace(/^-|-$/g, "");
 
-  let bloggerPath = normalizePath(body.bloggerPath || "").replace(/^\/post(?=\/|$)/i, "");
-  if (!bloggerPath || bloggerPath === "/" || bloggerPath === "/post") {
+  let bloggerPath = stripPostPrefix(body.bloggerPath || "");
+  if (!bloggerPath || bloggerPath === "/") {
     bloggerPath = `/2026/05/${cleanSlug || id}.html`;
   }
 
@@ -161,8 +185,6 @@ export default {
     const pathname = url.pathname;
     const isYemen = isYemenVisitor(request);
 
-    // خدمة ملفات إثبات ملكية Google Search Console مباشرة كملف ثابت (text/html)
-    // ضع ملف التحقق في جذر المشروع مثل: /google0c8c73ed3963060b.html
     if (/^\/google[a-zA-Z0-9_-]+\.html$/i.test(pathname)) {
       const assetRes = await env.ASSETS.fetch(request);
       if (assetRes && assetRes.ok) {
@@ -243,22 +265,28 @@ export default {
       const kw = (url.searchParams.get("keyword") || "").trim();
 
       if (slug || rawPath) {
-        const cleanLookup = normalizePath(rawPath).replace(/^\/post(?=\/|$)/i, "") || "/";
-        let decodedSlug = "";
-        try {
-          decodedSlug = decodeURIComponent(slug || "").trim();
-        } catch {
-          decodedSlug = slug.trim();
-        }
+        const target = extractLookupTarget(slug, rawPath);
+        const candidateSlug = target.decodedSlug || target.fileSlug;
 
         const found = posts.find(p => {
-          const pPath = normalizePath(p.bloggerPath).replace(/^\/post(?=\/|$)/i, "") || "/";
-          const pSlug = String(p.slug || "").trim();
-          const pId = String(p.id || "").trim();
-          return (
-            (decodedSlug && (pSlug === decodedSlug || pId === decodedSlug || encodeURIComponent(pSlug) === slug)) ||
-            (rawPath && (pPath === cleanLookup || pPath === `${cleanLookup}.html` || (decodedSlug && pPath.endsWith(`/${decodedSlug}.html`))))
+          const pClean = stripPostPrefix(p.bloggerPath).toLowerCase();
+          const pCleanNoHtml = pClean.replace(/\.html$/i, "");
+          const pSlug = safeDecode(p.slug || "").replace(/\.html$/i, "").trim().toLowerCase();
+          const pId = String(p.id || "").trim().toLowerCase();
+          const pFileSlug = (pClean.split("/").filter(Boolean).pop() || "").replace(/\.html$/i, "").trim().toLowerCase();
+
+          const slugMatches = Boolean(
+            candidateSlug &&
+            (pSlug === candidateSlug || pId === candidateSlug || pFileSlug === candidateSlug || encodeURIComponent(pSlug) === target.rawSlug.toLowerCase())
           );
+
+          const pathMatches = Boolean(
+            target.cleanPath &&
+            target.cleanPath !== "/" &&
+            (pClean === target.cleanPath || pCleanNoHtml === target.cleanPathNoHtml)
+          );
+
+          return slugMatches || pathMatches;
         });
 
         if (found) {
@@ -359,14 +387,14 @@ export default {
       if (!incoming.length) return jsonResponse({ error: "لا توجد مقالات صالحة في الملف" }, 400);
 
       const existingPosts = await getPosts(env);
-      const existingPaths = new Set(existingPosts.map(p => normalizePath(p.bloggerPath).replace(/^\/post(?=\/|$)/i, "")));
+      const existingPaths = new Set(existingPosts.map(p => stripPostPrefix(p.bloggerPath)));
       const existingTitles = new Set(existingPosts.map(p => String(p.title || "").trim()));
       let addedCount = 0;
       let skippedCount = 0;
 
       for (let i = 0; i < incoming.length; i++) {
         const postObj = buildPostObject(incoming[i], i);
-        const normPath = normalizePath(postObj.bloggerPath).replace(/^\/post(?=\/|$)/i, "");
+        const normPath = stripPostPrefix(postObj.bloggerPath);
         if ((normPath && existingPaths.has(normPath)) || (postObj.title && existingTitles.has(postObj.title))) {
           skippedCount++;
           continue;
@@ -411,12 +439,14 @@ export default {
 
     if (pathname === "/posts" || pathname === "/posts.html") {
       const postsPageUrl = new URL("/posts.html", url.origin);
+      postsPageUrl.search = url.search;
       return env.ASSETS.fetch(new Request(postsPageUrl.toString(), request));
     }
 
     if (
       pathname === "/post" ||
       pathname.startsWith("/post/") ||
+      /^\/\d{4}\/\d{2}\/.+/i.test(pathname) ||
       (pathname.endsWith(".html") &&
         pathname !== "/index.html" &&
         pathname !== "/post.html" &&
@@ -426,6 +456,7 @@ export default {
       const assetRes = pathname.endsWith(".html") ? await env.ASSETS.fetch(request) : null;
       if (!assetRes || assetRes.status === 404) {
         const postPageUrl = new URL("/post.html", url.origin);
+        postPageUrl.search = url.search;
         return env.ASSETS.fetch(new Request(postPageUrl.toString(), request));
       }
       return assetRes;
