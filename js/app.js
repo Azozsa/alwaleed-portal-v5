@@ -11,7 +11,6 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
   var SUPABASE_URL = 'https://bmgqejwpxklxacxjaodj.supabase.co';
   var SUPABASE_KEY = 'sb_publishable_AL23kOXBSECrUoteo-_Slg_n8BEhssb';
 
-  // إعدادات ديناميكية تُجلب من Cloudflare Worker
   var SITE_CONFIG = {
     isYemenIP: false,
     whatsappNumber: '',
@@ -36,7 +35,6 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
     return String(value == null ? '' : value).trim().toLowerCase();
   }
 
-  // التحقق الصارم من اليمن (سواء عبر Cloudflare IP أو الجنسية أو مفتاح الدولة 967)
   function isYemenRestricted(nationalityValue, phoneCode) {
     if (SITE_CONFIG.isYemenIP === true) return true;
     var nat = normalize(nationalityValue);
@@ -55,7 +53,6 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
     return false;
   }
 
-  // تحديث أزرار الواتساب الثابتة في الموقع حسب الدولة والـ IP
   function enforceWhatsappVisibility() {
     var blocked = isYemenRestricted();
     var waElements = document.querySelectorAll('[data-wa-dynamic]');
@@ -77,7 +74,6 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
     }
   }
 
-  // منع أي محاولة نقر على رابط واتساب إذا كان محظوراً لليمنيين
   document.addEventListener('click', function (e) {
     var link = e.target.closest('a');
     if (link && link.href && (link.href.indexOf('wa.me') !== -1 || link.href.indexOf('whatsapp.com') !== -1)) {
@@ -89,26 +85,25 @@ var popadsImpressionId = getQueryParam('aid') || getQueryParam('impressionId') |
     }
   }, true);
 
-function buildPostUrl(post, isEn) {
-  var rawPath = String((post && post.bloggerPath) || '').trim();
-  rawPath = rawPath.replace(/^https?:\/\/[^/]+/i, '').trim();
-  var cleanSub = rawPath.replace(/^\/?post(\/|$)/i, '').replace(/^\/+/, '');
+  function buildPostUrl(post, isEn) {
+    var rawPath = String((post && post.bloggerPath) || '').trim();
+    rawPath = rawPath.replace(/^https?:\/\/[^/]+/i, '').trim();
+    var cleanSub = rawPath.replace(/^\/?post(\/|$)/i, '').replace(/^\/+/, '');
 
-  var url = '';
-  if (cleanSub) {
-    url = '/post/' + cleanSub;
-  } else {
-    var slug = encodeURIComponent((post && (post.slug || post.id)) || '1');
-    url = '/post.html?slug=' + slug;
+    var url = '';
+    if (cleanSub) {
+      url = '/post/' + cleanSub;
+    } else {
+      var slug = encodeURIComponent(String((post && (post.slug || post.id)) || '1').trim());
+      url = '/post.html?slug=' + slug;
+    }
+
+    if (isEn) {
+      url += (url.indexOf('?') === -1 ? '?' : '&') + 'lang=en';
+    }
+    return url;
   }
 
-  if (isEn) {
-    url += (url.indexOf('?') === -1 ? '?' : '&') + 'lang=en';
-  }
-  return url;
-}
-
-  // جلب الإعدادات وحالة الـ IP من Cloudflare Worker
   async function loadPublicConfig() {
     try {
       var res = await fetch('/api/public-config');
@@ -131,7 +126,6 @@ function buildPostUrl(post, isEn) {
     enforceWhatsappVisibility();
   }
 
-  // جلب المنشورات من Cloudflare KV وعرضها في الصفحة الرئيسية (بحد أقصى 10 مقالات)
   async function loadHomePosts() {
     var grid = document.getElementById('dynamicPostsGrid');
     if (!grid) return;
@@ -199,7 +193,6 @@ function buildPostUrl(post, isEn) {
     }
   }
 
-  // تبديل اللغة
   window.toggleLangPopover = function (e) {
     if (e && e.stopPropagation) e.stopPropagation();
     var pop = document.getElementById('languagesPopover');
@@ -283,7 +276,6 @@ function buildPostUrl(post, isEn) {
     var yearEl = document.getElementById('year');
     if (yearEl) yearEl.textContent = new Date().getFullYear();
 
-    // القائمة في الجوال
     var menuBtn = document.getElementById('mobileMenuBtn');
     var siteNav = document.getElementById('siteNav');
     if (menuBtn && siteNav) {
@@ -302,7 +294,6 @@ function buildPostUrl(post, isEn) {
     await loadPublicConfig();
     await loadHomePosts();
 
-    // تهيئة Supabase لنموذج تقديم الطلب والاستعلام (نفس قاعدة البيانات السابقة)
     var unifiedForm = document.getElementById('unifiedForm');
     if (!unifiedForm || typeof window.supabase === 'undefined') return;
 
@@ -389,7 +380,7 @@ function buildPostUrl(post, isEn) {
         if ($('iban')) $('iban').required = true;
         if ($('bankName')) $('bankName').required = true;
         if ($('caseDetails')) $('caseDetails').required = true;
-      } else if (type === 'شكوى على الملف') {
+      } else if (type === 'تقديم شكوى') {
         if ($('cardComplaint')) $('cardComplaint').classList.add('active');
         if ($('complaintFields')) $('complaintFields').style.display = 'block';
         if ($('complaintDetails')) $('complaintDetails').required = true;
@@ -402,13 +393,12 @@ function buildPostUrl(post, isEn) {
     }
 
     if ($('cardNew')) $('cardNew').addEventListener('click', function () { selectSubService('طلب جديد'); });
-    if ($('cardComplaint')) $('cardComplaint').addEventListener('click', function () { selectSubService('شكوى على الملف'); });
+    if ($('cardComplaint')) $('cardComplaint').addEventListener('click', function () { selectSubService('تقديم شكوى'); });
     if ($('cardDonate')) $('cardDonate').addEventListener('click', function () { selectSubService('مساهمة / دعم'); });
 
     if (mainBtnApply) mainBtnApply.addEventListener('click', function () { switchMainTab('apply', false); });
     if (mainBtnSearch) mainBtnSearch.addEventListener('click', function () { switchMainTab('search', false); });
 
-    // إرسال الطلب إلى قاعدة بيانات Supabase
     unifiedForm.addEventListener('submit', async function (e) {
       e.preventDefault();
       var reqType = $('requestType') ? $('requestType').value : '';
@@ -441,7 +431,7 @@ function buildPostUrl(post, isEn) {
         bankName = $('bankName') ? $('bankName').value.trim() : '-';
         details = $('caseDetails') ? $('caseDetails').value.trim() : '';
         aidAmount = ($('requestedAid') && $('requestedAid').value.trim()) ? $('requestedAid').value.trim() : '0';
-      } else if (reqType === 'شكوى على الملف') {
+      } else if (reqType === 'تقديم شكوى') {
         details = $('complaintDetails') ? $('complaintDetails').value.trim() : '';
       } else {
         var donationType = $('donationType') ? $('donationType').value : '';
