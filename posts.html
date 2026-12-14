@@ -151,23 +151,29 @@
     return '';
   }
 
-  function resolveCustomPostUrl(post) {
-    var raw = String((post && post.bloggerPath) || '').trim().replace(/^https?:\/\/[^/]+/i, '');
-    var cleanSub = raw.replace(/^\/?post(\/|$)/i, '').replace(/^\/+/, '');
-    var resolved = '';
-
-    if (cleanSub) {
-      resolved = '/post/' + cleanSub;
-    } else {
-      var slug = encodeURIComponent(String((post && (post.slug || post.id)) || '1').trim());
-      resolved = '/post.html?slug=' + slug;
-    }
-
-    if (isEn) {
-      resolved += (resolved.indexOf('?') === -1 ? '?' : '&') + 'lang=en';
-    }
-    return resolved;
+ function resolveCustomPostUrl(post) {
+  var rawPath = String((post && post.bloggerPath) || '').trim().replace(/^https?:\/\/[^/]+/i, '');
+  var cleanPath = rawPath.replace(/^\/?post(\/|$)/i, '/').replace(/\/+/g, '/');
+  if (cleanPath && !cleanPath.startsWith('/')) {
+    cleanPath = '/' + cleanPath;
   }
+
+  var slug = String((post && post.slug) || '').trim();
+  if (!slug && cleanPath) {
+    var parts = cleanPath.split('/').filter(Boolean);
+    slug = (parts[parts.length - 1] || '').replace(/\.html$/i, '');
+  }
+  if (!slug) {
+    slug = String((post && post.id) || '1').trim();
+  }
+
+  var query = [];
+  if (slug) query.push('slug=' + encodeURIComponent(slug));
+  if (cleanPath && cleanPath !== '/') query.push('path=' + encodeURIComponent(cleanPath));
+  if (isEn) query.push('lang=en');
+
+  return '/post.html' + (query.length ? '?' + query.join('&') : '');
+}
 
   function applyFilter() {
     var searchInput = document.getElementById('archiveSearchInput');
