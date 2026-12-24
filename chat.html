@@ -196,19 +196,22 @@
       }
     }
 
-    async function loadSettings() {
-      const { data } = await sb.from('chat_settings').select('*').eq('id', 1).single();
-      if (data) {
-        document.getElementById('adminNameTitle').textContent = data.admin_name;
-        const box = document.getElementById('messagesBox');
-        if (data.admin_bg && data.admin_bg.startsWith('http')) {
-          box.style.backgroundImage = `url('${data.admin_bg}')`;
-          box.style.backgroundSize = 'cover';
-        } else if (data.admin_bg) {
-          box.style.backgroundColor = data.admin_bg;
-        }
-      }
+  async function loadSettings() {
+  const { data } = await sb.from('chat_settings').select('*').eq('id', 1).single();
+  if (data) {
+    document.getElementById('adminNameTitle').textContent = data.admin_name;
+    const sub = document.querySelector('.wa-subtitle');
+    if (sub && data.admin_bio) sub.textContent = data.admin_bio;
+    const box = document.getElementById('messagesBox');
+    if (data.admin_bg && (data.admin_bg.startsWith('http') || data.admin_bg.startsWith('data:image'))) {
+      box.style.backgroundImage = `url('${data.admin_bg}')`;
+      box.style.backgroundSize = 'cover';
+      box.style.backgroundPosition = 'center';
+    } else if (data.admin_bg) {
+      box.style.backgroundColor = data.admin_bg;
     }
+  }
+}
 
     function renderMessage(m) {
       const box = document.getElementById('messagesBox');
