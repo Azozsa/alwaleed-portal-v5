@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>لوحة محادثات الأدمن - مؤسسة الوليد للإنسانية</title>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#075e54" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/134/134914.png" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; }
@@ -86,11 +91,16 @@
         <strong>المحادثات</strong>
         <button onclick="enableNotif()" style="background:rgba(255,255,255,0.2);color:#fff;border:0;border-radius:8px;padding:4px 10px;font-family:inherit;font-size:11px;cursor:pointer;">🔔 إشعارات</button>
       </div>
-      <div class="settings-bar">
-        <input type="text" id="settingName" placeholder="اسم الأدمن الظاهر للعميل" />
-        <input type="text" id="settingBg" placeholder="لون الخلفية (#efeae2) أو رابط صورة" />
-        <button onclick="saveSettings()">حفظ الاسم والخلفية</button>
-      </div>
+     <div class="settings-bar">
+  <input type="text" id="settingName" placeholder="اسم الأدمن الظاهر للعميل" />
+  <input type="text" id="settingBio" placeholder="الوصف / الحالة (مثل: متاح للرد)" />
+  <div style="display:flex; gap:6px; align-items:center;">
+    <input type="file" id="settingBgFile" accept="image/*" hidden />
+    <button type="button" onclick="document.getElementById('settingBgFile').click()" style="flex:1; background:#075e54;">🖼️ رفع خلفية من الهاتف</button>
+    <input type="text" id="settingBg" placeholder="أو كود لون #efeae2" style="width:120px;" />
+  </div>
+  <button onclick="saveSettings()">💾 حفظ الاسم والوصف والخلفية</button>
+</div>
       <div class="sessions-list" id="sessionsList"></div>
     </aside>
 
@@ -138,21 +148,39 @@
       if ('Notification' in window) await Notification.requestPermission();
     };
 
+let uploadedBgData = '';
+
+    document.getElementById('settingBgFile').addEventListener('change', function (e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        uploadedBgData = reader.result;
+        applyBg(uploadedBgData);
+        alert('تم اختيار الصورة، اضغط على "حفظ الاسم والوصف والخلفية" لتطبيقها.');
+      };
+      reader.readAsDataURL(file);
+    });
+
     async function loadSettings() {
       const { data } = await sb.from('chat_settings').select('*').eq('id', 1).single();
       if (data) {
         adminName = data.admin_name;
-        document.getElementById('settingName').value = data.admin_name;
-        document.getElementById('settingBg').value = data.admin_bg;
+        document.getElementById('settingName').value = data.admin_name || '';
+        document.getElementById('settingBio').value = data.admin_bio || '';
+        if (data.admin_bg && !data.admin_bg.startsWith('data:image')) {
+          document.getElementById('settingBg').value = data.admin_bg;
+        }
         applyBg(data.admin_bg);
       }
     }
 
     function applyBg(bg) {
       const m = document.getElementById('adminMessages');
-      if (bg && bg.startsWith('http')) {
+      if (bg && (bg.startsWith('http') || bg.startsWith('data:image'))) {
         m.style.backgroundImage = `url('${bg}')`;
         m.style.backgroundSize = 'cover';
+        m.style.backgroundPosition = 'center';
       } else if (bg) {
         m.style.backgroundImage = 'none';
         m.style.backgroundColor = bg;
@@ -161,13 +189,20 @@
 
     window.saveSettings = async function () {
       const n = document.getElementById('settingName').value.trim() || 'خدمة العملاء';
-      const b = document.getElementById('settingBg').value.trim() || '#efeae2';
-      await sb.from('chat_settings').upsert([{ id: 1, admin_name: n, admin_bg: b, updated_at: new Date().toISOString() }]);
+      const bio = document.getElementById('settingBio').value.trim() || 'متاح الآن';
+      const b = uploadedBgData || document.getElementById('settingBg').value.trim() || '#efeae2';
+      await sb.from('chat_settings').upsert([{
+        id: 1,
+        admin_name: n,
+        admin_bio: bio,
+        admin_bg: b,
+        updated_at: new Date().toISOString()
+      }]);
       adminName = n;
+      uploadedBgData = '';
       applyBg(b);
-      alert('تم حفظ الإعدادات بنجاح.');
+      alert('تم حفظ الاسم والوصف والخلفية بنجاح.');
     };
-
     async function loadSessions() {
       const { data } = await sb.from('chat_sessions').select('*').order('updated_at', { ascending: false });
       const list = document.getElementById('sessionsList');
@@ -268,14 +303,32 @@
           const m = payload.new;
           if (m.session_id === activeSessionId) renderAdminMsg(m);
           loadSessions();
-          if (m.sender === 'client' && 'Notification' in window && Notification.permission === 'granted') {
-            new Notification('رسالة جديدة من ' + (m.sender_name || 'عميل'), {
-              body: m.message_type === 'text' ? m.content : 'مرفق جديد'
-            });
-          }
+         if (m.sender === 'client' && 'Notification' in window && Notification.permission === 'granted') {
+  if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+    navigator.serviceWorker.ready.then(reg => {
+      reg.showNotification('رسالة جديدة من ' + (m.sender_name || 'عميل'), {
+        body: m.message_type === 'text' ? m.content : 'مرفق جديد',
+        icon: 'https://cdn-icons-png.flaticon.com/512/134/134914.png',
+        dir: 'rtl',
+        lang: 'ar',
+        data: { url: './admin-chat.html' }
+      });
+    });
+  } else {
+    new Notification('رسالة جديدة من ' + (m.sender_name || 'عميل'), {
+      body: m.message_type === 'text' ? m.content : 'مرفق جديد'
+    });
+  }
+}
         })
         .subscribe();
     }
   </script>
+  <script>
+  // تسجيل Service Worker للأدمن
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+</script>
 </body>
 </html>
