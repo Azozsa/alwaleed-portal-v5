@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة محادثات الأدمن - مؤسسة الوليد للإنسانية</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; height: 100%; font-family: 'Cairo', sans-serif; background: #dfe5e1; overflow: hidden; }
+    /* شاشة الدخول */
+    .login-overlay {
+      position: fixed; inset: 0; background: #075e54;
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 100;
+    }
+    .login-card {
+      background: #fff; width: 100%; max-width: 380px; border-radius: 18px;
+      padding: 28px; box-shadow: 0 20px 50px rgba(0,0,0,0.25); text-align: center;
+    }
+    .login-card h2 { margin: 0 0 18px; color: #075e54; }
+    .login-card input {
+      width: 100%; padding: 12px; border: 1px solid #d5ddd8; border-radius: 10px;
+      margin-bottom: 12px; font-family: inherit; font-size: 14px;
+    }
+    .login-card button {
+      width: 100%; padding: 12px; background: #075e54; color: #fff; border: 0;
+      border-radius: 10px; font-family: inherit; font-weight: 800; font-size: 15px; cursor: pointer;
+    }
+    /* تخطيط لوحة الأدمن */
+    .admin-layout { display: grid; grid-template-columns: 320px 1fr; height: 100dvh; background: #fff; }
+    .sidebar { border-left: 1px solid #dde3df; display: flex; flex-direction: column; background: #fff; }
+    .sidebar-head {
+      background: #075e54; color: #fff; padding: 12px 14px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .settings-bar { padding: 10px; background: #f0f2f5; border-bottom: 1px solid #e0e5e2; display: flex; flex-direction: column; gap: 6px; }
+    .settings-bar input { padding: 7px 10px; border: 1px solid #d0d7d3; border-radius: 8px; font-family: inherit; font-size: 12px; }
+    .settings-bar button { padding: 7px; background: #128c7e; color: #fff; border: 0; border-radius: 8px; font-family: inherit; font-weight: 700; cursor: pointer; }
+    .sessions-list { flex: 1; overflow-y: auto; }
+    .session-item {
+      padding: 12px 14px; border-bottom: 1px solid #f0f2f5; cursor: pointer; transition: 0.15s;
+    }
+    .session-item:hover, .session-item.active { background: #eef6f3; }
+    .session-name { font-weight: 800; font-size: 14px; color: #111b21; }
+    .session-preview { font-size: 12px; color: #667781; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* منطقة المحادثة */
+    .chat-area { display: flex; flex-direction: column; height: 100dvh; background: #efeae2; }
+    .chat-head {
+      background: #075e54; color: #fff; padding: 12px 18px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+    .msg { max-width: 75%; padding: 8px 12px; border-radius: 12px; font-size: 13.5px; box-shadow: 0 1px 1px rgba(0,0,0,0.08); }
+    .msg.admin { align-self: flex-start; background: #d9fdd3; }
+    .msg.client { align-self: flex-end; background: #fff; }
+    .msg img { max-width: 100%; border-radius: 8px; display: block; }
+    .msg audio { width: 220px; max-width: 100%; height: 36px; display: block; }
+    .msg-time { font-size: 10px; color: #667781; text-align: left; margin-top: 2px; }
+    .input-bar { background: #f0f2f5; padding: 8px 12px; display: flex; gap: 8px; align-items: center; }
+    .input-bar input[type="text"] { flex: 1; padding: 11px 16px; border: 0; border-radius: 999px; font-family: inherit; outline: none; }
+    .icon-btn { width: 42px; height: 42px; border-radius: 50%; border: 0; background: #fff; cursor: pointer; font-size: 18px; }
+    .icon-btn.recording { background: #e53935; color: #fff; }
+    .send-btn { width: 44px; height: 44px; border-radius: 50%; border: 0; background: #075e54; color: #fff; cursor: pointer; font-size: 18px; }
+    @media (max-width: 768px) {
+      .admin-layout { grid-template-columns: 1fr; }
+      .sidebar { height: 40dvh; }
+      .chat-area { height: 60dvh; }
+    }
+  </style>
+</head>
+<body>
+  <div class="login-overlay" id="loginOverlay">
+    <div class="login-card">
+      <h2>دخول لوحة الأدمن</h2>
+      <input type="text" id="adminUser" placeholder="اسم المستخدم" />
+      <input type="password" id="adminPass" placeholder="كلمة المرور" onkeypress="if(event.key==='Enter') doLogin()" />
+      <button onclick="doLogin()">تسجيل الدخول</button>
+      <p id="loginErr" style="color:#c62828;font-size:13px;margin:10px 0 0;"></p>
+    </div>
+  </div>
+
+  <div class="admin-layout">
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <strong>المحادثات</strong>
+        <button onclick="enableNotif()" style="background:rgba(255,255,255,0.2);color:#fff;border:0;border-radius:8px;padding:4px 10px;font-family:inherit;font-size:11px;cursor:pointer;">🔔 إشعارات</button>
+      </div>
+      <div class="settings-bar">
+        <input type="text" id="settingName" placeholder="اسم الأدمن الظاهر للعميل" />
+        <input type="text" id="settingBg" placeholder="لون الخلفية (#efeae2) أو رابط صورة" />
+        <button onclick="saveSettings()">حفظ الاسم والخلفية</button>
+      </div>
+      <div class="sessions-list" id="sessionsList"></div>
+    </aside>
+
+    <section class="chat-area">
+      <div class="chat-head">
+        <strong id="activeClientTitle">اختر محادثة من القائمة</strong>
+        <span id="activeClientId" style="font-size:12px;opacity:0.85;"></span>
+      </div>
+      <div class="messages" id="adminMessages"></div>
+      <div class="input-bar">
+        <input type="file" id="adminImgPicker" accept="image/*" hidden />
+        <button class="icon-btn" onclick="document.getElementById('adminImgPicker').click()">📷</button>
+        <button class="icon-btn" id="adminMicBtn" onclick="toggleAdminRecord()">🎤</button>
+        <input type="text" id="adminMsgInput" placeholder="اكتب ردك للعميل..." onkeypress="if(event.key==='Enter') sendAdminText()" />
+        <button class="send-btn" onclick="sendAdminText()">➤</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const ADMIN_USER = 'admin';
+    const ADMIN_PASS = 'alwaleed2026';
+    const SUPABASE_URL = 'https://bmgqejwpxklxacxjaodj.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_AL23kOXBSECrUoteo-_Slg_n8BEhssb';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let activeSessionId = null, adminName = 'خدمة العملاء - مؤسسة الوليد';
+    let mediaRecorder = null, audioChunks = [], isRecording = false;
+
+    function esc(v) { return String(v || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+    function fmtTime(iso) { try { return new Date(iso).toLocaleTimeString('ar-SA', { hour:'2-digit', minute:'2-digit' }); } catch(_) { return ''; } }
+
+    window.doLogin = function () {
+      const u = document.getElementById('adminUser').value.trim();
+      const p = document.getElementById('adminPass').value.trim();
+      if (u === ADMIN_USER && p === ADMIN_PASS) {
+        document.getElementById('loginOverlay').style.display = 'none';
+        initAdmin();
+      } else {
+        document.getElementById('loginErr').textContent = 'بيانات الدخول غير صحيحة.';
+      }
+    };
+
+    window.enableNotif = async function () {
+      if ('Notification' in window) await Notification.requestPermission();
+    };
+
+    async function loadSettings() {
+      const { data } = await sb.from('chat_settings').select('*').eq('id', 1).single();
+      if (data) {
+        adminName = data.admin_name;
+        document.getElementById('settingName').value = data.admin_name;
+        document.getElementById('settingBg').value = data.admin_bg;
+        applyBg(data.admin_bg);
+      }
+    }
+
+    function applyBg(bg) {
+      const m = document.getElementById('adminMessages');
+      if (bg && bg.startsWith('http')) {
+        m.style.backgroundImage = `url('${bg}')`;
+        m.style.backgroundSize = 'cover';
+      } else if (bg) {
+        m.style.backgroundImage = 'none';
+        m.style.backgroundColor = bg;
+      }
+    }
+
+    window.saveSettings = async function () {
+      const n = document.getElementById('settingName').value.trim() || 'خدمة العملاء';
+      const b = document.getElementById('settingBg').value.trim() || '#efeae2';
+      await sb.from('chat_settings').upsert([{ id: 1, admin_name: n, admin_bg: b, updated_at: new Date().toISOString() }]);
+      adminName = n;
+      applyBg(b);
+      alert('تم حفظ الإعدادات بنجاح.');
+    };
+
+    async function loadSessions() {
+      const { data } = await sb.from('chat_sessions').select('*').order('updated_at', { ascending: false });
+      const list = document.getElementById('sessionsList');
+      list.innerHTML = '';
+      (data || []).forEach(s => {
+        const el = document.createElement('div');
+        el.className = 'session-item' + (s.id === activeSessionId ? ' active' : '');
+        el.onclick = () => selectSession(s);
+        el.innerHTML = `<div class="session-name">${esc(s.client_name)}</div><div class="session-preview">${esc(s.last_message || s.id)}</div>`;
+        list.appendChild(el);
+      });
+    }
+
+    function renderAdminMsg(m) {
+      const box = document.getElementById('adminMessages');
+      const div = document.createElement('div');
+      div.className = 'msg ' + (m.sender === 'admin' ? 'admin' : 'client');
+      let html = '';
+      if (m.message_type === 'image') html += `<img src="${m.content}" />`;
+      else if (m.message_type === 'audio') html += `<audio controls src="${m.content}"></audio>`;
+      else html += `<div style="white-space:pre-wrap">${esc(m.content)}</div>`;
+      html += `<div class="msg-time">${fmtTime(m.created_at)}</div>`;
+      div.innerHTML = html;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function selectSession(s) {
+      activeSessionId = s.id;
+      document.getElementById('activeClientTitle').textContent = s.client_name;
+      document.getElementById('activeClientId').textContent = 'رقم المحادثة: ' + s.id;
+      document.getElementById('adminMessages').innerHTML = '';
+      loadSessions();
+      const { data } = await sb.from('chat_messages').select('*').eq('session_id', s.id).order('created_at', { ascending: true });
+      (data || []).forEach(renderAdminMsg);
+    }
+
+    async function pushAdminMsg(type, content, preview) {
+      if (!activeSessionId || !content) return;
+      await sb.from('chat_messages').insert([{
+        session_id: activeSessionId,
+        sender: 'admin',
+        sender_name: adminName,
+        message_type: type,
+        content
+      }]);
+      await sb.from('chat_sessions').update({ last_message: preview, updated_at: new Date().toISOString() }).eq('id', activeSessionId);
+    }
+
+    window.sendAdminText = async function () {
+      const inp = document.getElementById('adminMsgInput');
+      const txt = inp.value.trim();
+      if (!txt) return;
+      inp.value = '';
+      await pushAdminMsg('text', txt, txt);
+    };
+
+    document.getElementById('adminImgPicker').addEventListener('change', function (e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = async () => await pushAdminMsg('image', r.result, '📷 صورة');
+      r.readAsDataURL(file);
+      e.target.value = '';
+    });
+
+    window.toggleAdminRecord = async function () {
+      const btn = document.getElementById('adminMicBtn');
+      if (!isRecording) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          mediaRecorder = new MediaRecorder(stream);
+          audioChunks = [];
+          mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+          mediaRecorder.onstop = () => {
+            const blob = new Blob(audioChunks, { type: 'audio/webm' });
+            const r = new FileReader();
+            r.onload = async () => await pushAdminMsg('audio', r.result, '🎤 تسجيل صوتي');
+            r.readAsDataURL(blob);
+            stream.getTracks().forEach(t => t.stop());
+          };
+          mediaRecorder.start();
+          isRecording = true;
+          btn.classList.add('recording');
+        } catch (_) { alert('يرجى السماح بصلاحية الميكروفون.'); }
+      } else {
+        mediaRecorder.stop();
+        isRecording = false;
+        btn.classList.remove('recording');
+      }
+    };
+
+    async function initAdmin() {
+      await loadSettings();
+      await loadSessions();
+      sb.channel('admin-all')
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, payload => {
+          const m = payload.new;
+          if (m.session_id === activeSessionId) renderAdminMsg(m);
+          loadSessions();
+          if (m.sender === 'client' && 'Notification' in window && Notification.permission === 'granted') {
+            new Notification('رسالة جديدة من ' + (m.sender_name || 'عميل'), {
+              body: m.message_type === 'text' ? m.content : 'مرفق جديد'
+            });
+          }
+        })
+        .subscribe();
+    }
+  </script>
+</body>
+</html>
