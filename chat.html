@@ -196,19 +196,33 @@
       }
     }
 
-  async function loadSettings() {
+async function loadSettings() {
   const { data } = await sb.from('chat_settings').select('*').eq('id', 1).single();
   if (data) {
     document.getElementById('adminNameTitle').textContent = data.admin_name;
     const sub = document.querySelector('.wa-subtitle');
     if (sub && data.admin_bio) sub.textContent = data.admin_bio;
+
     const box = document.getElementById('messagesBox');
     if (data.admin_bg && (data.admin_bg.startsWith('http') || data.admin_bg.startsWith('data:image'))) {
       box.style.backgroundImage = `url('${data.admin_bg}')`;
       box.style.backgroundSize = 'cover';
       box.style.backgroundPosition = 'center';
     } else if (data.admin_bg) {
+      box.style.backgroundImage = 'none';
       box.style.backgroundColor = data.admin_bg;
+    }
+
+    const header = document.querySelector('.wa-header');
+    if (header && data.admin_header_bg) {
+      if (data.admin_header_bg.startsWith('http') || data.admin_header_bg.startsWith('data:image')) {
+        header.style.backgroundImage = `linear-gradient(rgba(7,94,84,0.62), rgba(7,94,84,0.62)), url('${data.admin_header_bg}')`;
+        header.style.backgroundSize = 'cover';
+        header.style.backgroundPosition = 'center';
+      } else {
+        header.style.backgroundImage = 'none';
+        header.style.backgroundColor = data.admin_header_bg;
+      }
     }
   }
 }
