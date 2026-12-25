@@ -249,7 +249,11 @@ let uploadedBgData = '';
         message_type: type,
         content
       }]);
-      await sb.from('chat_sessions').update({ last_message: preview, updated_at: new Date().toISOString() }).eq('id', activeSessionId);
+      await sb.from('chat_sessions').update({ 
+        last_message: preview, updated_at: new Date().toISOString() }).eq('id', activeSessionId
+                                                                       
+                                                                         );
+      notifyClientPush(activeSessionId, preview);
     }
 
     window.sendAdminText = async function () {
@@ -329,6 +333,76 @@ let uploadedBgData = '';
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
+    const VAPID_PUBLIC_KEY = 'BDcbS6o6rx6T_K6WPPeHaouzlawZlRclCWoupritt4FymJrO_ftH9Cfn0GCcxNsx-aogSwLgTysOidLgSiSxgUM';
+const PUSH_FN_URL = 'https://bmgqejwpxklxacxjaodj.supabase.co/functions/v1/send-push';
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = atob(base64);
+  return Uint8Array.from([...rawData].map((c) => c.charCodeAt(0)));
+}
+
+async function subscribeAdminPush() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+  if (Notification.permission !== 'granted') return;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+      });
+    }
+    const json = sub.toJSON();
+    await sb.from('push_subscriptions').upsert([{
+      role: 'admin',
+      session_id: null,
+      endpoint: json.endpoint,
+      p256dh: json.keys.p256dh,
+      auth: json.keys.auth,
+    }], { onConflict: 'endpoint' });
+  } catch (e) {
+    console.warn('Admin push subscribe error:', e);
+  }
+}
+
+// تحديث زر إشعارات الأدمن
+window.enableNotif = async function () {
+  if (!('Notification' in window)) return;
+  const res = await Notification.requestPermission();
+  if (res === 'granted') {
+    await subscribeAdminPush();
+    alert('تم تفعيل إشعارات الأدمن بنجاح.');
+  }
+};
+
+// حفظ تلقائي للأدمن إذا كان الإذن ممنوحاً مسبقاً
+if ('Notification' in window && Notification.permission === 'granted') {
+  subscribeAdminPush();
+}
+
+// إرسال إشعار للعميل عند رد الأدمن
+async function notifyClientPush(targetSessionId, previewText) {
+  try {
+    await fetch(PUSH_FN_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': SUPABASE_KEY,
+        'Authorization': 'Bearer ' + SUPABASE_KEY,
+      },
+      body: JSON.stringify({
+        title: adminName || 'رد جديد من الدعم',
+        body: previewText,
+        url: './chat.html?sid=' + encodeURIComponent(targetSessionId),
+        target_role: 'client',
+        session_id: targetSessionId,
+      }),
+    });
+  } catch (_) {}
+}
 </script>
 </body>
 </html>
