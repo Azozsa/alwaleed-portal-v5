@@ -131,7 +131,7 @@
   <div class="wa-app">
     <header class="wa-header">
       <div class="wa-header-info">
-        <div class="wa-avatar">و</div>
+       <div class="wa-avatar" id="waAvatar" style="overflow:hidden;padding:0;">و</div>
         <div>
           <div class="wa-title" id="adminNameTitle">خدمة العملاء - مؤسسة الوليد</div>
           <div class="wa-subtitle">متصل الآن</div>
@@ -212,7 +212,14 @@ async function loadSettings() {
       box.style.backgroundImage = 'none';
       box.style.backgroundColor = data.admin_bg;
     }
-
+    const avatarEl = document.getElementById('waAvatar') || document.querySelector('.wa-avatar');
+if (avatarEl) {
+  if (data.admin_avatar && (data.admin_avatar.startsWith('http') || data.admin_avatar.startsWith('data:image'))) {
+    avatarEl.innerHTML = `<img src="${data.admin_avatar}" alt="صورة الإدارة" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" />`;
+  } else {
+    avatarEl.textContent = (data.admin_name && data.admin_name.trim()[0]) ? data.admin_name.trim()[0] : 'و';
+  }
+}
     const header = document.querySelector('.wa-header');
     if (header && data.admin_header_bg) {
       if (data.admin_header_bg.startsWith('http') || data.admin_header_bg.startsWith('data:image')) {
