@@ -100,6 +100,11 @@
     <button type="button" onclick="document.getElementById('settingBgFile').click()" style="flex:1; background:#075e54;">🖼️ رفع خلفية المحادثة</button>
     <input type="text" id="settingBg" placeholder="لون/رابط #efeae2" style="width:120px;" />
   </div>
+       <div style="display:flex; gap:6px; align-items:center;">
+  <input type="file" id="settingAvatarFile" accept="image/*" hidden />
+  <button type="button" onclick="document.getElementById('settingAvatarFile').click()" style="flex:1; background:#075e54;">👤 رفع صورة الدائرة (البروفايل)</button>
+  <input type="text" id="settingAvatar" placeholder="أو رابط صورة" style="width:120px;" />
+</div>
 
   <div style="display:flex; gap:6px; align-items:center;">
     <input type="file" id="settingHeaderBgFile" accept="image/*" hidden />
@@ -217,22 +222,46 @@ function applyHeaderBg(bg) {
   }
 }
 
+let uploadedAvatarData = '';
+
+function applyAvatar(avatarVal) {
+  const el = document.getElementById('adminAvatarEl') || document.querySelector('.wa-avatar');
+  if (!el) return;
+  if (avatarVal && (avatarVal.startsWith('http') || avatarVal.startsWith('data:image'))) {
+    el.innerHTML = `<img src="${avatarVal}" alt="صورة الإدارة" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" />`;
+    el.style.padding = '0';
+    el.style.overflow = 'hidden';
+  } else {
+    el.innerHTML = (adminName && adminName.trim()[0]) ? adminName.trim()[0] : 'و';
+    el.style.padding = '';
+  }
+}
+
+document.getElementById('settingAvatarFile')?.addEventListener('change', async function (e) {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  uploadedAvatarData = await compressImageToDataUrl(file, 400, 0.78);
+  applyAvatar(uploadedAvatarData);
+  alert('تم اختيار صورة الدائرة، اضغط "حفظ" لتطبيقها.');
+  e.target.value = '';
+});
+
 async function loadSettings() {
   const { data } = await sb.from('chat_settings').select('*').eq('id', 1).single();
   if (data) {
-    adminName = data.admin_name;
-    document.getElementById('settingName').value = data.admin_name || '';
+    adminName = data.admin_name || 'خدمة العملاء - مؤسسة الوليد';
+    document.getElementById('settingName').value = adminName;
     document.getElementById('settingBio').value = data.admin_bio || '';
 
     if (data.admin_bg && !data.admin_bg.startsWith('data:image')) {
       document.getElementById('settingBg').value = data.admin_bg;
     }
-    if (data.admin_header_bg && !data.admin_header_bg.startsWith('data:image')) {
-      document.getElementById('settingHeaderBg').value = data.admin_header_bg;
+    if (data.admin_avatar && !data.admin_avatar.startsWith('data:image')) {
+      document.getElementById('settingAvatar').value = data.admin_avatar;
     }
 
     applyBg(data.admin_bg);
-    applyHeaderBg(data.admin_header_bg || '#075e54');
+    applyAvatar(data.admin_avatar || '');
   }
 }
 
@@ -255,16 +284,16 @@ window.saveSettings = async function () {
   const b = (typeof uploadedBgData !== 'undefined' && uploadedBgData)
     ? uploadedBgData
     : (document.getElementById('settingBg').value.trim() || '#efeae2');
-  const hbg = uploadedHeaderBgData
-    ? uploadedHeaderBgData
-    : (document.getElementById('settingHeaderBg').value.trim() || '#075e54');
+  const av = uploadedAvatarData
+    ? uploadedAvatarData
+    : (document.getElementById('settingAvatar').value.trim() || '');
 
   const { error } = await sb.from('chat_settings').upsert([{
     id: 1,
     admin_name: n,
     admin_bio: bio,
     admin_bg: b,
-    admin_header_bg: hbg,
+    admin_avatar: av,
     updated_at: new Date().toISOString()
   }]);
 
@@ -275,11 +304,12 @@ window.saveSettings = async function () {
 
   adminName = n;
   if (typeof uploadedBgData !== 'undefined') uploadedBgData = '';
-  uploadedHeaderBgData = '';
+  uploadedAvatarData = '';
   applyBg(b);
-  applyHeaderBg(hbg);
-  alert('تم حفظ الاسم والوصف والخلفيات بنجاح.');
+  applyAvatar(av);
+  alert('تم حفظ الاسم والوصف والخلفية وصورة الدائرة بنجاح.');
 };
+
  
     async function loadSessions() {
       const { data } = await sb.from('chat_sessions').select('*').order('updated_at', { ascending: false });
