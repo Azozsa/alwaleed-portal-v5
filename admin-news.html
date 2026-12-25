@@ -47,7 +47,6 @@
     .btn-gold { background: #a88846; color: #fff; }
     .btn-gold:hover { background: #be9c54; }
     .btn-sm { padding: 6px 10px; font-size: 11.5px; border-radius: 6px; margin: 2px; }
-
     .admin-panel {
       max-width: 1280px; margin: 10px auto; background: var(--bg-main);
       padding: 22px; border-radius: 16px; border: 1px solid var(--border);
@@ -71,7 +70,6 @@
     .tab-btn.active, .tab-btn:hover { background: var(--primary); color: var(--accent); border-color: var(--accent); }
     .tab-content { display: none; }
     .tab-content.active { display: block; }
-
     .card {
       background: var(--bg-card); border: 1px solid var(--border);
       border-radius: 12px; padding: 18px; margin-bottom: 18px;
@@ -86,7 +84,6 @@
     .stat-card .num { font-size: 28px; font-weight: 800; color: var(--accent); }
     .stat-card .lbl { font-size: 12.5px; color: #cde8de; }
     label { display: block; font-size: 12.5px; font-weight: 700; color: var(--accent); margin-bottom: 3px; }
-
     .code-box {
       background: #02140e; border: 1px dashed var(--accent); border-radius: 8px;
       padding: 12px; font-family: monospace; font-size: 12px; color: #a2ffe4;
@@ -118,8 +115,6 @@
   </style>
 </head>
 <body>
-
-  <!-- شاشة الدخول الثابتة -->
   <div class="login-box" id="loginBox">
     <h2>دخول الإدارة الموحدة</h2>
     <input type="text" id="loginUser" placeholder="اسم المستخدم" />
@@ -127,25 +122,23 @@
     <button class="btn btn-block" onclick="doLogin()">دخول</button>
   </div>
 
-  <!-- لوحة الإدارة -->
   <div class="admin-panel" id="adminApp" style="display:none;">
     <div class="top-head">
-      <h1>🌐 إدارة المواقع، المنشورات، الإحصائيات والطلبات</h1>
+      <h1>إدارة المواقع، المنشورات، الإحصائيات والطلبات</h1>
       <button class="btn btn-sm" style="background:var(--danger)" onclick="location.reload()">تسجيل الخروج</button>
     </div>
 
     <div class="tab-nav">
-      <button class="tab-btn active" onclick="switchTab('sites', this)">🌐 المواقع وكود الربط</button>
-      <button class="tab-btn" onclick="switchTab('posts', this)">📰 نشر منشور جديد</button>
-      <button class="tab-btn" onclick="switchTab('managePosts', this)">📚 المنشورات المنشورة</button>
-      <button class="tab-btn" onclick="switchTab('stats', this)">📊 التقارير والإحصائيات</button>
-      <button class="tab-btn" onclick="switchTab('requests', this)">📋 إدارة الطلبات</button>
+      <button class="tab-btn active" onclick="switchTab('sites', this)">المواقع وكود الربط</button>
+      <button class="tab-btn" onclick="switchTab('posts', this)">نشر منشور جديد</button>
+      <button class="tab-btn" onclick="switchTab('managePosts', this)">المنشورات المنشورة</button>
+      <button class="tab-btn" onclick="switchTab('stats', this)">التقارير والإحصائيات</button>
+      <button class="tab-btn" onclick="switchTab('requests', this)">إدارة الطلبات</button>
     </div>
 
-    <!-- 1. تبويب المواقع وكود الربط -->
     <div class="tab-content active" id="tab-sites">
       <div class="card">
-        <h3>➕ إضافة موقع جديد (Cloudflare أو قالب Blogger)</h3>
+        <h3>إضافة موقع جديد (Cloudflare أو قالب Blogger)</h3>
         <div class="grid-2">
           <div>
             <label>اسم الموقع *</label>
@@ -163,7 +156,7 @@
             </select>
           </div>
           <div>
-            <label>رقم الواتساب الخاص بهذا الموقع (للتقديم والاستعلام)</label>
+            <label>رقم الواتساب الخاص بهذا الموقع</label>
             <input type="text" class="inp" id="siteWhatsapp" value="966573865018" dir="ltr" placeholder="9665xxxxxxxx" />
           </div>
         </div>
@@ -174,11 +167,11 @@
 أخي المستفيد الكريم {name}
 تم استلام طلبك بنجاح، لمراجعة الطلب يرجى التواصل واتس اب على الرقم:
 https://api.whatsapp.com/send/?phone={whatsapp}</textarea>
-        <button class="btn" onclick="addSite()">💾 حفظ الموقع وتوليد كود الربط</button>
+        <button class="btn" onclick="addSite()">حفظ الموقع وتوليد كود الربط</button>
       </div>
 
       <div class="card">
-        <h3>📋 المواقع المضافة وإعدادات الواتساب والإيميل</h3>
+        <h3>المواقع المضافة وإعدادات الواتساب والإيميل</h3>
         <div class="table-wrapper">
           <table>
             <thead>
@@ -187,7 +180,7 @@ https://api.whatsapp.com/send/?phone={whatsapp}</textarea>
                 <th>المنصة</th>
                 <th>رقم الواتساب</th>
                 <th>رسالة الإيميل</th>
-                <th>كود الربط (في Body)</th>
+                <th>كود الربط</th>
                 <th>إجراءات</th>
               </tr>
             </thead>
@@ -197,36 +190,34 @@ https://api.whatsapp.com/send/?phone={whatsapp}</textarea>
       </div>
 
       <div class="card" id="embedModalCard" style="display:none;">
-        <h3>📌 كود الربط الجاهز (ضعه داخل وسم &lt;body&gt; في موقعك أو قالب بلوجر)</h3>
+        <h3>كود الربط الجاهز (ضعه داخل وسم body في موقعك أو قالب بلوجر)</h3>
         <div class="code-box" id="embedCodeOutput"></div>
-        <button class="btn btn-gold btn-sm" style="margin-top:10px;" onclick="copyEmbedCode()">📋 نسخ الكود</button>
+        <button class="btn btn-gold btn-sm" style="margin-top:10px;" onclick="copyEmbedCode()">نسخ الكود</button>
       </div>
     </div>
 
-    <!-- 2. تبويب نشر منشور جديد -->
     <div class="tab-content" id="tab-posts">
       <div class="card">
-        <h3>📰 نشر منشور جديد (ثنائي اللغة - أرشفة سريعة)</h3>
+        <h3>نشر منشور جديد (ثنائي اللغة)</h3>
         <form onsubmit="publishNewPost(event)">
           <label>اختر الموقع المراد النشر فيه *</label>
           <select class="sel" id="postSiteId" required></select>
-
           <div class="grid-2">
             <div>
               <label>عنوان المنشور بالعربي *</label>
-              <input type="text" class="inp" id="titleAr" placeholder="الدليل الشامل لمؤسسة الوليد بن طلال الخيرية: رقم الهاتف، شروط المساعدة، وحقيقة النصب" required />
+              <input type="text" class="inp" id="titleAr" required />
             </div>
             <div>
               <label>Post Title in English *</label>
-              <input type="text" class="inp" id="titleEn" dir="ltr" placeholder="Complete Guide to Alwaleed Philanthropies: Phone Number, Aid Conditions & Scam Verification" required />
+              <input type="text" class="inp" id="titleEn" dir="ltr" required />
             </div>
             <div>
               <label>الوصف المختصر بالعربي *</label>
-              <textarea class="txt" id="descAr" placeholder="وصف مختصر يظهر في الصفحة الرئيسية ونتائج بحث جوجل..." required></textarea>
+              <textarea class="txt" id="descAr" required></textarea>
             </div>
             <div>
               <label>Short Description in English *</label>
-              <textarea class="txt" id="descEn" dir="ltr" placeholder="Short description for home cards & Google search..." required></textarea>
+              <textarea class="txt" id="descEn" dir="ltr" required></textarea>
             </div>
             <div>
               <label>محتوى المنشور الكامل بالعربي *</label>
@@ -238,14 +229,13 @@ https://api.whatsapp.com/send/?phone={whatsapp}</textarea>
             </div>
             <div>
               <label>الكلمات المفتاحية للمنشور (عربي - مفصولة بفاصلة)</label>
-              <input type="text" class="inp" id="kwAr" placeholder="الوليد بن طلال, رقم الهاتف, شروط المساعدة" />
+              <input type="text" class="inp" id="kwAr" />
             </div>
             <div>
               <label>Post Keywords (English - comma separated)</label>
-              <input type="text" class="inp" id="kwEn" dir="ltr" placeholder="Alwaleed Philanthropies, aid conditions, phone number" />
+              <input type="text" class="inp" id="kwEn" dir="ltr" />
             </div>
           </div>
-
           <div class="grid-2">
             <div>
               <label>رابط صورة المنشور (URL) أو ارفعها من الجهاز</label>
@@ -254,25 +244,22 @@ https://api.whatsapp.com/send/?phone={whatsapp}</textarea>
             </div>
             <div>
               <label>الرابط الثابت (Slug)</label>
-              <input type="text" class="inp" id="postSlug" dir="ltr" placeholder="مثال: housing-2026 أو /2026/08/post.html" required />
+              <input type="text" class="inp" id="postSlug" dir="ltr" placeholder="housing-2026" required />
             </div>
           </div>
-
           <div class="fixed-seo">
-            <strong>⚡ كلمات مفتاحية ثابتة تُدمج تلقائياً مع كل منشور لتسريع الأرشفة في Google:</strong><br/>
-            مؤسسة الوليد للإنسانية، مساعدات الوليد بن طلال، تسجيل طلب مساعدة مالية، الدعم السكني، تسديد الديون، رقم الوليد بن طلال الرسمي، Alwaleed Philanthropies official, humanitarian aid registration 2026.
+            <strong>كلمات مفتاحية ثابتة تُدمج تلقائياً مع كل منشور:</strong><br/>
+            مؤسسة الوليد للإنسانية، مساعدات الوليد بن طلال، تسجيل طلب مساعدة مالية، الدعم السكني، تسديد الديون، رقم الوليد بن طلال الرسمي.
           </div>
-
-          <button type="submit" class="btn btn-block">🚀 نشر المنشور الآن</button>
+          <button type="submit" class="btn btn-block">نشر المنشور الآن</button>
         </form>
       </div>
     </div>
 
-    <!-- 3. تبويب المنشورات المنشورة -->
     <div class="tab-content" id="tab-managePosts">
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
-          <h3 style="margin:0;">📚 المنشورات المنشورة</h3>
+          <h3 style="margin:0;">المنشورات المنشورة</h3>
           <select class="sel" id="filterPostsSite" style="width:auto;margin:0;" onchange="loadSitePosts()">
             <option value="all">جميع المواقع</option>
           </select>
@@ -283,7 +270,7 @@ https://api.whatsapp.com/send/?phone={whatsapp}</textarea>
               <tr>
                 <th>التاريخ</th>
                 <th>الموقع</th>
-                <th>العنوان (عربي / EN)</th>
+                <th>العنوان</th>
                 <th>الرابط الثابت</th>
                 <th>المشاهدات</th>
                 <th>إجراء</th>
@@ -295,7 +282,6 @@ https://api.whatsapp.com/send/?phone={whatsapp}</textarea>
       </div>
     </div>
 
-    <!-- 4. تبويب التقارير والإحصائيات -->
     <div class="tab-content" id="tab-stats">
       <div class="grid-3" style="margin-bottom:18px;">
         <div class="stat-card"><div class="num" id="statTotalSites">0</div><div class="lbl">إجمالي المواقع المضافة</div></div>
@@ -303,7 +289,7 @@ https://api.whatsapp.com/send/?phone={whatsapp}</textarea>
         <div class="stat-card"><div class="num" id="statTotalViews">0</div><div class="lbl">إجمالي المشاهدات الكلية</div></div>
       </div>
       <div class="card">
-        <h3>📊 تقرير كل موقع على حدة</h3>
+        <h3>تقرير كل موقع على حدة</h3>
         <div class="table-wrapper">
           <table>
             <thead>
@@ -311,7 +297,7 @@ https://api.whatsapp.com/send/?phone={whatsapp}</textarea>
                 <th>الموقع</th>
                 <th>المنصة</th>
                 <th>عدد المنشورات</th>
-                <th>مشاهدات الصفحة الرئيسية</th>
+                <th>مشاهدات الرئيسية</th>
                 <th>مشاهدات المقالات</th>
                 <th>إجمالي المشاهدات</th>
               </tr>
@@ -322,17 +308,15 @@ https://api.whatsapp.com/send/?phone={whatsapp}</textarea>
       </div>
     </div>
 
-    <!-- 5. تبويب إدارة الطلبات (مطابق لـ admin.html مع أزرار الواتساب والإيميل المخصصة) -->
     <div class="tab-content" id="tab-requests">
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
-          <h3 style="margin:0;">📋 لوحة التحكم بالطلبات (جدولي clients و client)</h3>
+          <h3 style="margin:0;">لوحة التحكم بالطلبات (clients و client)</h3>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <select class="sel" id="activeSiteForReq" style="width:auto;margin:0;" title="اختيار الموقع لتطبيق رقم الواتساب ونص الإيميل الخاص به"></select>
+            <select class="sel" id="activeSiteForReq" style="width:auto;margin:0;"></select>
             <button class="btn btn-sm" onclick="loadRequestsData()">تحديث البيانات</button>
           </div>
         </div>
-
         <div class="request-tools">
           <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
             <label style="margin:0;color:#fff;display:flex;align-items:center;gap:6px;cursor:pointer;">
@@ -351,13 +335,12 @@ https://api.whatsapp.com/send/?phone={whatsapp}</textarea>
             </select>
           </div>
         </div>
-
         <div class="table-wrapper">
           <table>
             <thead>
               <tr>
                 <th>تحديد</th>
-                <th>تاريخ التقديم</th>
+                <th>التاريخ</th>
                 <th>المصدر</th>
                 <th>الاسم</th>
                 <th>الجنسية</th>
@@ -373,7 +356,6 @@ https://api.whatsapp.com/send/?phone={whatsapp}</textarea>
             <tbody id="tableBody"></tbody>
           </table>
         </div>
-
         <div class="pagination-box">
           <button class="btn btn-sm" id="prevBtn" onclick="changePage(-1)">السابق</button>
           <span id="pageInfo" style="color:var(--accent);font-weight:700;font-size:13px;">صفحة 1 من 1</span>
@@ -396,7 +378,9 @@ https://api.whatsapp.com/send/?phone={whatsapp}</textarea>
     let currentPage = 1, pageSize = 10, allRequests = [], requestCache = {}, selectedRequestKeys = new Set();
 
     function esc(v) {
-      return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+        return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+      });
     }
 
     function doLogin() {
@@ -413,8 +397,8 @@ https://api.whatsapp.com/send/?phone={whatsapp}</textarea>
     }
 
     function switchTab(tab, btn) {
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.remove('active'); });
+      document.querySelectorAll('.tab-content').forEach(function (c) { c.classList.remove('active'); });
       btn.classList.add('active');
       document.getElementById('tab-' + tab).classList.add('active');
       if (tab === 'managePosts') loadSitePosts();
@@ -422,42 +406,33 @@ https://api.whatsapp.com/send/?phone={whatsapp}</textarea>
       if (tab === 'requests') loadRequestsData();
     }
 
-    /* ---------- إدارة المواقع ---------- */
     async function loadSites() {
-      const { data } = await sb.from('sites').select('*').order('created_at', { ascending: false });
-      allSites = data || [];
-
+      const res = await sb.from('sites').select('*').order('created_at', { ascending: false });
+      allSites = res.data || [];
       const tbody = document.getElementById('sitesTableBody');
       const postSel = document.getElementById('postSiteId');
       const filterSel = document.getElementById('filterPostsSite');
       const reqSel = document.getElementById('activeSiteForReq');
-
       tbody.innerHTML = '';
       postSel.innerHTML = '';
       filterSel.innerHTML = '<option value="all">جميع المواقع</option>';
       reqSel.innerHTML = '<option value="">-- الإعدادات الافتراضية --</option>';
 
-      allSites.forEach(s => {
-        postSel.innerHTML += `<option value="${s.id}">${esc(s.site_name)} (${s.site_type})</option>`;
-        filterSel.innerHTML += `<option value="${s.id}">${esc(s.site_name)}</option>`;
-        reqSel.innerHTML += `<option value="${s.id}">${esc(s.site_name)} (${esc(s.whatsapp_number)})</option>`;
-
-        tbody.innerHTML += `
-          <tr>
-            <td><strong>${esc(s.site_name)}</strong><br/><small style="color:#a2ffe4" dir="ltr">${esc(s.site_url)}</small></td>
-            <td><span class="badge">${s.site_type === 'blogger' ? 'Blogger' : 'Cloudflare'}</span></td>
-            <td><input type="text" id="wa_${s.id}" class="inp" style="width:130px;margin:0;" dir="ltr" value="${esc(s.whatsapp_number)}" /></td>
-            <td>
-              <input type="text" id="esub_${s.id}" class="inp" style="margin:2px 0;font-size:11px;" value="${esc(s.email_subject)}" placeholder="عنوان الإيميل" />
-              <textarea id="ebody_${s.id}" class="txt" style="min-height:48px;margin:2px 0;font-size:11px;">${esc(s.email_body)}</textarea>
-            </td>
-            <td><button class="btn btn-gold btn-sm" onclick="showEmbedCode('${s.id}')">توليد الكود</button></td>
-            <td>
-              <button class="btn btn-sm" onclick="updateSiteSettings('${s.id}')">حفظ التعديل</button>
-              <button class="btn btn-sm" style="background:var(--danger)" onclick="deleteSite('${s.id}')">حذف</button>
-            </td>
-          </tr>
-        `;
+      allSites.forEach(function (s) {
+        postSel.innerHTML += '<option value="' + s.id + '">' + esc(s.site_name) + ' (' + s.site_type + ')</option>';
+        filterSel.innerHTML += '<option value="' + s.id + '">' + esc(s.site_name) + '</option>';
+        reqSel.innerHTML += '<option value="' + s.id + '">' + esc(s.site_name) + ' (' + esc(s.whatsapp_number) + ')</option>';
+        tbody.innerHTML +=
+          '<tr>' +
+            '<td><strong>' + esc(s.site_name) + '</strong><br/><small style="color:#a2ffe4" dir="ltr">' + esc(s.site_url) + '</small></td>' +
+            '<td><span class="badge">' + (s.site_type === 'blogger' ? 'Blogger' : 'Cloudflare') + '</span></td>' +
+            '<td><input type="text" id="wa_' + s.id + '" class="inp" style="width:130px;margin:0;" dir="ltr" value="' + esc(s.whatsapp_number) + '" /></td>' +
+            '<td><input type="text" id="esub_' + s.id + '" class="inp" style="margin:2px 0;font-size:11px;" value="' + esc(s.email_subject) + '" />' +
+            '<textarea id="ebody_' + s.id + '" class="txt" style="min-height:48px;margin:2px 0;font-size:11px;">' + esc(s.email_body) + '</textarea></td>' +
+            '<td><button class="btn btn-gold btn-sm" onclick="showEmbedCode(\'' + s.id + '\')">توليد الكود</button></td>' +
+            '<td><button class="btn btn-sm" onclick="updateSiteSettings(\'' + s.id + '\')">حفظ</button>' +
+            '<button class="btn btn-sm" style="background:var(--danger)" onclick="deleteSite(\'' + s.id + '\')">حذف</button></td>' +
+          '</tr>';
       });
     }
 
@@ -470,39 +445,35 @@ https://api.whatsapp.com/send/?phone={whatsapp}</textarea>
       const email_body = document.getElementById('siteEmailBody').value.trim();
       if (!site_name || !site_url) return alert('أدخل اسم الموقع ورابطه أولاً');
 
-      const { data, error } = await sb.from('sites').insert([{
-        site_name, site_url, site_type, whatsapp_number, email_subject, email_body
-      }]).select().single();
-
-      if (error) return alert('خطأ: ' + error.message);
+      const res = await sb.from('sites').insert([{ site_name: site_name, site_url: site_url, site_type: site_type, whatsapp_number: whatsapp_number, email_subject: email_subject, email_body: email_body }]).select().single();
+      if (res.error) return alert('خطأ: ' + res.error.message);
       alert('تم إضافة الموقع بنجاح!');
       document.getElementById('siteName').value = '';
       document.getElementById('siteUrl').value = '';
       await loadSites();
-      if (data) showEmbedCode(data.id);
+      if (res.data) showEmbedCode(res.data.id);
     }
 
     async function updateSiteSettings(id) {
       const whatsapp_number = document.getElementById('wa_' + id).value.trim();
       const email_subject = document.getElementById('esub_' + id).value.trim();
       const email_body = document.getElementById('ebody_' + id).value.trim();
-      const { error } = await sb.from('sites').update({ whatsapp_number, email_subject, email_body }).eq('id', id);
-      if (error) alert('خطأ: ' + error.message);
-      else { alert('تم تحديث رقم الواتساب ورسالة الإيميل للموقع بنجاح!'); loadSites(); }
+      const res = await sb.from('sites').update({ whatsapp_number: whatsapp_number, email_subject: email_subject, email_body: email_body }).eq('id', id);
+      if (res.error) alert('خطأ: ' + res.error.message);
+      else { alert('تم التحديث بنجاح!'); loadSites(); }
     }
 
     async function deleteSite(id) {
-      if (!confirm('حذف الموقع سيحذف جميع منشوراته وإحصائياته. هل تريد المتابعة؟')) return;
+      if (!confirm('حذف الموقع سيحذف منشوراته وإحصائياته. هل تريد المتابعة؟')) return;
       await sb.from('sites').delete().eq('id', id);
       loadSites();
     }
 
     function showEmbedCode(siteId) {
-      const s = allSites.find(x => x.id === siteId);
-      const code = `<!-- كود ربط الأخبار والإحصائيات لموقع: ${s ? s.site_name : siteId} -->
-<div id="alw-news-container" data-site-id="${siteId}"></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://YOUR-DOMAIN.com/news-widget.js" data-site-id="${siteId}"></script>`;
+      const origin = location.origin;
+      const code = '<div id="alw-news-container" data-site-id="' + siteId + '"></div>\n' +
+        '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></' + 'script>\n' +
+        '<script src="' + origin + '/news-widget.js" data-site-id="' + siteId + '"></' + 'script>';
       document.getElementById('embedCodeOutput').textContent = code;
       document.getElementById('embedModalCard').style.display = 'block';
       document.getElementById('embedModalCard').scrollIntoView({ behavior: 'smooth' });
@@ -510,14 +481,13 @@ https://api.whatsapp.com/send/?phone={whatsapp}</textarea>
 
     function copyEmbedCode() {
       navigator.clipboard.writeText(document.getElementById('embedCodeOutput').textContent);
-      alert('تم نسخ الكود! استبدل YOUR-DOMAIN.com برابط مكان رفع ملف news-widget.js وضعه داخل <body>.');
+      alert('تم نسخ الكود بنجاح! ضعه داخل وسم body في موقعك.');
     }
 
-    /* ---------- نشر المنشورات ---------- */
     function readImageAsDataUrl(file) {
-      return new Promise((resolve) => {
+      return new Promise(function (resolve) {
         const r = new FileReader();
-        r.onload = () => resolve(r.result);
+        r.onload = function () { resolve(r.result); };
         r.readAsDataURL(file);
       });
     }
@@ -526,16 +496,14 @@ https://api.whatsapp.com/send/?phone={whatsapp}</textarea>
       e.preventDefault();
       const site_id = document.getElementById('postSiteId').value;
       if (!site_id) return alert('أضف موقعاً أولاً من تبويب المواقع!');
-
       let image_url = document.getElementById('postImgUrl').value.trim();
       const file = document.getElementById('postImgFile').files[0];
       if (file) image_url = await readImageAsDataUrl(file);
-
       const kwAr = (document.getElementById('kwAr').value.trim() + ', ' + FIXED_KEYWORDS_AR).replace(/^,\s*/, '');
       const kwEn = (document.getElementById('kwEn').value.trim() + ', ' + FIXED_KEYWORDS_EN).replace(/^,\s*/, '');
 
-      const { error } = await sb.from('site_posts').insert([{
-        site_id,
+      const res = await sb.from('site_posts').insert([{
+        site_id: site_id,
         title_ar: document.getElementById('titleAr').value.trim(),
         title_en: document.getElementById('titleEn').value.trim(),
         desc_ar: document.getElementById('descAr').value.trim(),
@@ -544,12 +512,11 @@ https://api.whatsapp.com/send/?phone={whatsapp}</textarea>
         content_en: document.getElementById('contentEn').value.trim(),
         keywords_ar: kwAr,
         keywords_en: kwEn,
-        image_url,
+        image_url: image_url,
         slug: document.getElementById('postSlug').value.trim()
       }]);
-
-      if (error) return alert('خطأ في النشر: ' + error.message);
-      alert('تم نشر المنشور بنجاح وسيظهر فوراً في الموقع المختار!');
+      if (res.error) return alert('خطأ في النشر: ' + res.error.message);
+      alert('تم نشر المنشور بنجاح!');
       e.target.reset();
     }
 
@@ -557,21 +524,20 @@ https://api.whatsapp.com/send/?phone={whatsapp}</textarea>
       const f = document.getElementById('filterPostsSite').value;
       let q = sb.from('site_posts').select('*').order('id', { ascending: false });
       if (f !== 'all') q = q.eq('site_id', f);
-      const { data } = await q;
+      const res = await q;
       const tbody = document.getElementById('sitePostsBody');
       tbody.innerHTML = '';
-      (data || []).forEach(p => {
-        const s = allSites.find(x => x.id === p.site_id);
-        tbody.innerHTML += `
-          <tr>
-            <td>${new Date(p.created_at).toLocaleDateString('ar-SA')}</td>
-            <td>${esc(s ? s.site_name : '-')}</td>
-            <td><strong>${esc(p.title_ar)}</strong><br/><small dir="ltr">${esc(p.title_en)}</small></td>
-            <td dir="ltr">${esc(p.slug)}</td>
-            <td>${p.views_count || 0}</td>
-            <td><button class="btn btn-sm" style="background:var(--danger)" onclick="deleteSitePost(${p.id})">حذف</button></td>
-          </tr>
-        `;
+      (res.data || []).forEach(function (p) {
+        const s = allSites.find(function (x) { return x.id === p.site_id; });
+        tbody.innerHTML +=
+          '<tr>' +
+            '<td>' + new Date(p.created_at).toLocaleDateString('ar-SA') + '</td>' +
+            '<td>' + esc(s ? s.site_name : '-') + '</td>' +
+            '<td><strong>' + esc(p.title_ar) + '</strong><br/><small dir="ltr">' + esc(p.title_en) + '</small></td>' +
+            '<td dir="ltr">' + esc(p.slug) + '</td>' +
+            '<td>' + (p.views_count || 0) + '</td>' +
+            '<td><button class="btn btn-sm" style="background:var(--danger)" onclick="deleteSitePost(' + p.id + ')">حذف</button></td>' +
+          '</tr>';
       });
     }
 
@@ -581,68 +547,59 @@ https://api.whatsapp.com/send/?phone={whatsapp}</textarea>
       loadSitePosts();
     }
 
-    /* ---------- التقارير والإحصائيات ---------- */
     async function loadStats() {
-      const [{ data: posts }, { data: analytics }] = await Promise.all([
-        sb.from('site_posts').select('id,site_id,views_count'),
-        sb.from('site_analytics').select('site_id,event_type')
-      ]);
-
+      const postsRes = await sb.from('site_posts').select('id,site_id,views_count');
+      const anRes = await sb.from('site_analytics').select('site_id,event_type');
+      const posts = postsRes.data || [];
+      const analytics = anRes.data || [];
       document.getElementById('statTotalSites').textContent = allSites.length;
-      document.getElementById('statTotalPosts').textContent = (posts || []).length;
-      document.getElementById('statTotalViews').textContent = (analytics || []).length;
-
+      document.getElementById('statTotalPosts').textContent = posts.length;
+      document.getElementById('statTotalViews').textContent = analytics.length;
       const tbody = document.getElementById('statsTableBody');
       tbody.innerHTML = '';
-      allSites.forEach(s => {
-        const sPosts = (posts || []).filter(p => p.site_id === s.id);
-        const sAn = (analytics || []).filter(a => a.site_id === s.id);
-        const homeViews = sAn.filter(a => a.event_type === 'pageview').length;
-        const postViews = sAn.filter(a => a.event_type === 'post_view').length;
-        tbody.innerHTML += `
-          <tr>
-            <td><strong>${esc(s.site_name)}</strong></td>
-            <td>${s.site_type === 'blogger' ? 'Blogger' : 'Cloudflare'}</td>
-            <td>${sPosts.length}</td>
-            <td>${homeViews}</td>
-            <td>${postViews}</td>
-            <td><strong style="color:var(--accent)">${homeViews + postViews}</strong></td>
-          </tr>
-        `;
+      allSites.forEach(function (s) {
+        const sPosts = posts.filter(function (p) { return p.site_id === s.id; });
+        const sAn = analytics.filter(function (a) { return a.site_id === s.id; });
+        const homeViews = sAn.filter(function (a) { return a.event_type === 'pageview'; }).length;
+        const postViews = sAn.filter(function (a) { return a.event_type === 'post_view'; }).length;
+        tbody.innerHTML +=
+          '<tr>' +
+            '<td><strong>' + esc(s.site_name) + '</strong></td>' +
+            '<td>' + (s.site_type === 'blogger' ? 'Blogger' : 'Cloudflare') + '</td>' +
+            '<td>' + sPosts.length + '</td>' +
+            '<td>' + homeViews + '</td>' +
+            '<td>' + postViews + '</td>' +
+            '<td><strong style="color:var(--accent)">' + (homeViews + postViews) + '</strong></td>' +
+          '</tr>';
       });
     }
 
-    /* ---------- إدارة الطلبات (clients & client) ---------- */
     function requestKey(item) { return item._source + '_' + String(item.id); }
 
     async function loadRequestsData() {
       const tbody = document.getElementById('tableBody');
       tbody.innerHTML = '<tr><td colspan="12">جاري تحميل الطلبات...</td></tr>';
-      const [mainRes, secRes] = await Promise.all([
-        sb.from('clients').select('*').order('id', { ascending: false }),
-        sb.from('client').select('*').order('id', { ascending: false })
-      ]);
+      const mainRes = await sb.from('clients').select('*').order('id', { ascending: false });
+      const secRes = await sb.from('client').select('*').order('id', { ascending: false });
       if (mainRes.error || secRes.error) {
         tbody.innerHTML = '<tr><td colspan="12">تعذر تحميل أحد الجدولين</td></tr>';
         return;
       }
-      const mainRows = (mainRes.data || []).map(x => ({ ...x, _source: 'clients' }));
-      const secRows = (secRes.data || []).map(x => ({ ...x, _source: 'client' }));
-      allRequests = mainRows.concat(secRows).sort((a, b) => {
-        const da = new Date(a.created_at || a.createdAt || a.submitted_at || a.date || 0).getTime() || 0;
-        const db = new Date(b.created_at || b.createdAt || b.submitted_at || b.date || 0).getTime() || 0;
+      const mainRows = (mainRes.data || []).map(function (x) { return Object.assign({}, x, { _source: 'clients' }); });
+      const secRows = (secRes.data || []).map(function (x) { return Object.assign({}, x, { _source: 'client' }); });
+      allRequests = mainRows.concat(secRows).sort(function (a, b) {
+        const da = new Date(a.created_at || a.createdAt || a.date || 0).getTime() || 0;
+        const db = new Date(b.created_at || b.createdAt || b.date || 0).getTime() || 0;
         return db - da;
       });
-
       const total = allRequests.length;
       const totalPages = pageSize === 'all' ? 1 : Math.max(1, Math.ceil(total / pageSize));
       if (currentPage > totalPages) currentPage = totalPages;
       const from = pageSize === 'all' ? 0 : (currentPage - 1) * pageSize;
       const rows = pageSize === 'all' ? allRequests : allRequests.slice(from, from + pageSize);
-
       requestCache = {};
       tbody.innerHTML = '';
-      rows.forEach(item => {
+      rows.forEach(function (item) {
         const key = requestKey(item);
         requestCache[key] = item;
         const fullName = item.fullName || item.full_name || '-';
@@ -653,33 +610,26 @@ https://api.whatsapp.com/send/?phone={whatsapp}</textarea>
         const status = item.status || 'قيد المراجعة';
         const dRaw = item.created_at || item.createdAt || item.date;
         const dStr = dRaw ? new Date(dRaw).toLocaleDateString('ar-SA') : '-';
-
-        tbody.innerHTML += `
-          <tr>
-            <td><input type="checkbox" class="row-select" data-key="${esc(key)}" ${selectedRequestKeys.has(key) ? 'checked' : ''} /></td>
-            <td>${dStr}</td>
-            <td><span class="badge">${esc(item.portal || 'الوليد')}</span><br/><span class="source-badge">${item._source}</span></td>
-            <td>${esc(fullName)}</td>
-            <td>${esc(nat)}</td>
-            <td>${esc(nid)}</td>
-            <td>${esc(email)}<br/><small dir="ltr" style="color:#a2ffe4">${esc(phone)}</small></td>
-            <td><input type="number" id="aid_${esc(key)}" class="inp-num" value="${Number(item.aidAmount || 0)}" /></td>
-            <td><input type="number" id="fee_${esc(key)}" class="inp-num" value="${Number(item.feesAmount || 0)}" /></td>
-            <td>${esc(status)}</td>
-            <td>
-              <button class="btn btn-sm" style="background:#28a745" onclick="updateRow('${esc(key)}','accept')">قبول</button>
-              <button class="btn btn-sm" style="background:#dc3545" onclick="updateRow('${esc(key)}','reject')">رفض</button>
-              <button class="btn btn-sm" style="background:#8b0000" onclick="deleteRow('${esc(key)}')">حذف</button>
-            </td>
-            <td>
-              ${email !== '-' ? `<button class="btn btn-sm" style="background:#007bff" onclick="sendCustomEmail('${esc(key)}')">إيميل</button>` : ''}
-              <button class="btn btn-sm" style="background:var(--wa)" onclick="sendCustomWA('${esc(key)}')">واتساب</button>
-            </td>
-          </tr>
-        `;
+        tbody.innerHTML +=
+          '<tr>' +
+            '<td><input type="checkbox" class="row-select" data-key="' + esc(key) + '" ' + (selectedRequestKeys.has(key) ? 'checked' : '') + ' /></td>' +
+            '<td>' + dStr + '</td>' +
+            '<td><span class="badge">' + esc(item.portal || 'الوليد') + '</span><br/><span class="source-badge">' + item._source + '</span></td>' +
+            '<td>' + esc(fullName) + '</td>' +
+            '<td>' + esc(nat) + '</td>' +
+            '<td>' + esc(nid) + '</td>' +
+            '<td>' + esc(email) + '<br/><small dir="ltr" style="color:#a2ffe4">' + esc(phone) + '</small></td>' +
+            '<td><input type="number" id="aid_' + esc(key) + '" class="inp-num" value="' + Number(item.aidAmount || 0) + '" /></td>' +
+            '<td><input type="number" id="fee_' + esc(key) + '" class="inp-num" value="' + Number(item.feesAmount || 0) + '" /></td>' +
+            '<td>' + esc(status) + '</td>' +
+            '<td><button class="btn btn-sm" style="background:#28a745" onclick="updateRow(\'' + esc(key) + '\',\'accept\')">قبول</button>' +
+            '<button class="btn btn-sm" style="background:#dc3545" onclick="updateRow(\'' + esc(key) + '\',\'reject\')">رفض</button>' +
+            '<button class="btn btn-sm" style="background:#8b0000" onclick="deleteRow(\'' + esc(key) + '\')">حذف</button></td>' +
+            '<td>' + (email !== '-' ? '<button class="btn btn-sm" style="background:#007bff" onclick="sendCustomEmail(\'' + esc(key) + '\')">إيميل</button>' : '') +
+            '<button class="btn btn-sm" style="background:var(--wa)" onclick="sendCustomWA(\'' + esc(key) + '\')">واتساب</button></td>' +
+          '</tr>';
       });
-
-      document.getElementById('pageInfo').innerText = `صفحة ${currentPage} من ${totalPages} (الإجمالي: ${total})`;
+      document.getElementById('pageInfo').innerText = 'صفحة ' + currentPage + ' من ' + totalPages + ' (الإجمالي: ' + total + ')';
       document.getElementById('prevBtn').disabled = pageSize === 'all' || currentPage === 1;
       document.getElementById('nextBtn').disabled = pageSize === 'all' || currentPage >= totalPages;
     }
@@ -687,17 +637,17 @@ https://api.whatsapp.com/send/?phone={whatsapp}</textarea>
     function changePage(d) { currentPage = Math.max(1, currentPage + d); loadRequestsData(); }
     function changePageSize(v) { pageSize = v === 'all' ? 'all' : parseInt(v, 10); currentPage = 1; loadRequestsData(); }
     function toggleSelectAll(c) {
-      document.querySelectorAll('.row-select').forEach(el => {
+      document.querySelectorAll('.row-select').forEach(function (el) {
         el.checked = c;
         const k = el.getAttribute('data-key');
-        c ? selectedRequestKeys.add(k) : selectedRequestKeys.delete(k);
+        if (c) selectedRequestKeys.add(k); else selectedRequestKeys.delete(k);
       });
       document.getElementById('selectedCount').textContent = selectedRequestKeys.size;
     }
-    document.addEventListener('change', e => {
+    document.addEventListener('change', function (e) {
       if (e.target.classList.contains('row-select')) {
         const k = e.target.getAttribute('data-key');
-        e.target.checked ? selectedRequestKeys.add(k) : selectedRequestKeys.delete(k);
+        if (e.target.checked) selectedRequestKeys.add(k); else selectedRequestKeys.delete(k);
         document.getElementById('selectedCount').textContent = selectedRequestKeys.size;
       }
     });
@@ -707,8 +657,8 @@ https://api.whatsapp.com/send/?phone={whatsapp}</textarea>
       const aid = document.getElementById('aid_' + key).value;
       const fee = document.getElementById('fee_' + key).value;
       const st = action === 'accept' ? 'تم قبول ملفك بنجاح' + (parseFloat(fee) > 0 ? ' (بانتظار سداد الرسوم)' : '') : 'تم رفض الطلب';
-      const { error } = await sb.from(item._source).update({ aidAmount: aid, feesAmount: fee, status: st }).eq('id', item.id);
-      if (error) alert(error.message); else { alert('تم التحديث'); loadRequestsData(); }
+      const res = await sb.from(item._source).update({ aidAmount: aid, feesAmount: fee, status: st }).eq('id', item.id);
+      if (res.error) alert(res.error.message); else { alert('تم التحديث'); loadRequestsData(); }
     }
 
     async function deleteRow(key) {
@@ -731,7 +681,7 @@ https://api.whatsapp.com/send/?phone={whatsapp}</textarea>
 
     function getActiveSiteConfig() {
       const sid = document.getElementById('activeSiteForReq').value;
-      return allSites.find(x => x.id === sid) || {
+      return allSites.find(function (x) { return x.id === sid; }) || {
         whatsapp_number: '966543373564',
         email_subject: 'مرحباً تم قبول طلبك في مؤسسة الوليد بن طلال',
         email_body: 'مرحباً بك في مؤسسة الوليد بن طلال للدعم الإنساني\nأخي المستفيد الكريم {name}\nتم استلام طلبك بنجاح، لمراجعة الطلب يرجى التواصل واتس اب على الرقم:\nhttps://api.whatsapp.com/send/?phone={whatsapp}'
@@ -744,7 +694,7 @@ https://api.whatsapp.com/send/?phone={whatsapp}</textarea>
       const name = item.fullName || item.full_name || '';
       const sub = encodeURIComponent(cfg.email_subject || '');
       const body = encodeURIComponent((cfg.email_body || '').replace(/{name}/g, name).replace(/{whatsapp}/g, cfg.whatsapp_number || ''));
-      window.location.href = `mailto:${item.email}?subject=${sub}&body=${body}`;
+      window.location.href = 'mailto:' + item.email + '?subject=' + sub + '&body=' + body;
     }
 
     function sendCustomWA(key) {
@@ -753,8 +703,8 @@ https://api.whatsapp.com/send/?phone={whatsapp}</textarea>
       const phone = (item.phone || item.mobile || item.whatsapp || '').toString().replace(/[^0-9]/g, '');
       const fullName = item.fullName || item.full_name || '';
       const nid = item.nationalId || item.national_id || '';
-      const txt = `مرحباً أخي المستفيد: *${fullName}*\n\nإليك تفاصيل طلبك لدى المبادرة:\n💳 *رقم الهوية:* ${nid}\n💰 *مبلغ المساعدة:* ${aid} ريال\n\n🔗 *للاستعلام عن طلبك:*\n${MY_WEBSITE_URL}?id=${nid}`;
-      window.open(phone ? `https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(txt)}` : `https://api.whatsapp.com/send?text=${encodeURIComponent(txt)}`, '_blank');
+      const txt = 'مرحباً أخي المستفيد: *' + fullName + '*\n\nرقم الهوية: ' + nid + '\nمبلغ المساعدة: ' + aid + ' ريال\n\nرابط الاستعلام:\n' + MY_WEBSITE_URL + '?id=' + nid;
+      window.open(phone ? 'https://api.whatsapp.com/send?phone=' + phone + '&text=' + encodeURIComponent(txt) : 'https://api.whatsapp.com/send?text=' + encodeURIComponent(txt), '_blank');
     }
   </script>
 </body>
