@@ -263,14 +263,14 @@
         message_type: type,
         content
       }]);
-      await sb.from('chat_sessions').update({
-        notifyAdminPush(previewText);
-        last_message: previewText,
-        client_name: clientName,
-        updated_at: new Date().toISOString()
-      }).eq('id', sessionId);
-    }
+     await sb.from('chat_sessions').update({
+    last_message: previewText,
+    client_name: clientName,
+    updated_at: new Date().toISOString()
+  }).eq('id', sessionId);
 
+  notifyAdminPush(previewText);
+}
     window.sendText = async function () {
       const inp = document.getElementById('msgInput');
       const txt = inp.value.trim();
