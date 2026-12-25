@@ -1114,7 +1114,9 @@
           localStorage.setItem('user_req_id', requestNumber);
           localStorage.setItem('user_full_name', full);
           localStorage.setItem('user_phone', phone);
-
+          if (typeof window.notifyAdminFromPortal === 'function') {
+  window.notifyAdminFromPortal('طلب جديد: ' + req, 'الاسم: ' + full + ' | رقم الطلب: ' + requestNumber, './admin-chat.html');
+}
           status.innerHTML = '<div class="msg-box msg-success">تم رفع طلبك بنجاح<br>رقم الطلب: <strong dir="ltr">' + esc(requestNumber) + '</strong><br>جاري عرض حالة الطلب...</div>';
           setTimeout(() => {
             el('searchNationalId').value = requestNumber;
@@ -1451,5 +1453,117 @@
   <p><span data-lang-ar="جميع الحقوق محفوظة ©" data-lang-en="All Rights Reserved ©">جميع الحقوق محفوظة ©</span> <span id="year"></span> | <span data-lang-ar="مؤسسة الوليد للإنسانية" data-lang-en="Alwaleed Philanthropies">مؤسسة الوليد للإنسانية</span></p>
 </footer>
 
-<script src="/js/app.js?v=20261214_1"></script></body>
+<script src="/js/app.js?v=20261214_1"></script>
+<!-- شريط طلب تفعيل الإشعارات في الصفحة الرئيسية -->
+<div id="homePushBanner" style="display:none; position:fixed; bottom:84px; right:16px; left:16px; max-width:420px; margin:0 auto; background:#fff; border:1px solid #d5e0da; border-right:4px solid #066341; border-radius:14px; padding:12px 14px; box-shadow:0 12px 30px rgba(0,0,0,0.16); z-index:99; align-items:center; justify-content:space-between; gap:10px; font-family:'Cairo',sans-serif;">
+  <div style="font-size:12.5px; color:#1c2b24; line-height:1.5;">
+    <strong style="display:block; color:#066341; font-size:13.5px;">🔔 تفعيل الإشعارات</strong>
+    فعّل الإشعارات ليصلك كل جديد وحالة طلبك فوراً.
+  </div>
+  <div style="display:flex; gap:6px; flex-shrink:0;">
+    <button type="button" onclick="activateHomePush()" style="background:#066341; color:#fff; border:0; border-radius:8px; padding:7px 12px; font-family:inherit; font-size:12px; font-weight:800; cursor:pointer;">تفعيل</button>
+    <button type="button" onclick="dismissHomePush()" style="background:#eef2f0; color:#475569; border:0; border-radius:8px; padding:7px 10px; font-family:inherit; font-size:12px; font-weight:700; cursor:pointer;">لاحقاً</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  const SUPABASE_URL = 'https://bmgqejwpxklxacxjaodj.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_AL23kOXBSECrUoteo-_Slg_n8BEhssb';
+  const VAPID_PUBLIC_KEY = 'BDcbS6o6rx6T_K6WPPeHaouzlawZlRclCWoupritt4FymJrO_ftH9Cfn0GCcxNsx-aogSwLgTysOidLgSiSxgUM';
+  const PUSH_FN_URL = SUPABASE_URL + '/functions/v1/send-push';
+
+  function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const rawData = atob(base64);
+    return Uint8Array.from([...rawData].map((c) => c.charCodeAt(0)));
+  }
+
+  async function saveHomeSubscription() {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+    if (Notification.permission !== 'granted') return;
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+        });
+      }
+      const json = sub.toJSON();
+      const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      const sid = localStorage.getItem('user_req_id') || null;
+      await sb.from('push_subscriptions').upsert([{
+        role: 'client',
+        session_id: sid,
+        endpoint: json.endpoint,
+        p256dh: json.keys.p256dh,
+        auth: json.keys.auth,
+      }], { onConflict: 'endpoint' });
+    } catch (e) {
+      console.warn('Home push error:', e);
+    }
+  }
+
+  window.activateHomePush = async function () {
+    document.getElementById('homePushBanner').style.display = 'none';
+    if (!('Notification' in window)) return;
+    const res = await Notification.requestPermission();
+    if (res === 'granted') await saveHomeSubscription();
+  };
+
+  window.dismissHomePush = function () {
+    sessionStorage.setItem('alw_home_push_dismissed', '1');
+    document.getElementById('homePushBanner').style.display = 'none';
+  };
+
+  // دالة عامة لإرسال إشعار للأدمن (مثلاً عند تقديم طلب جديد)
+  window.notifyAdminFromPortal = async function (title, body, url = './admin-chat.html') {
+    try {
+      await fetch(PUSH_FN_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_KEY,
+          'Authorization': 'Bearer ' + SUPABASE_KEY,
+        },
+        body: JSON.stringify({ title, body, url, target_role: 'admin' }),
+      });
+    } catch (_) {}
+  };
+
+  // دالة عامة لإرسال إشعار لجميع العملاء (عند نشر خبر أو منشور جديد)
+  window.broadcastNewsPush = async function (title, body, url = '/') {
+    try {
+      await fetch(PUSH_FN_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_KEY,
+          'Authorization': 'Bearer ' + SUPABASE_KEY,
+        },
+        body: JSON.stringify({ title, body, url, target_role: 'client' }),
+      });
+    } catch (_) {}
+  };
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').then(() => {
+      if ('Notification' in window) {
+        if (Notification.permission === 'granted') {
+          saveHomeSubscription();
+        } else if (Notification.permission === 'default' && sessionStorage.getItem('alw_home_push_dismissed') !== '1') {
+          setTimeout(() => {
+            const b = document.getElementById('homePushBanner');
+            if (b) b.style.display = 'flex';
+          }, 1500);
+        }
+      }
+    }).catch(() => {});
+  }
+})();
+</script>
+</body>
 </html>
